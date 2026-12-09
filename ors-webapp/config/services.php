@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'ors_lookup' => [
+        'endpoint' => env('ORS_LOOKUP_ENDPOINT'),
+        'token' => env('ORS_LOOKUP_TOKEN'),
+    ],
+
 ];

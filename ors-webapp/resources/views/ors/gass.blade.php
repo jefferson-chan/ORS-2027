@@ -62,6 +62,7 @@
     </div>
 
     @if (session('success'))<div class="notice success" role="status">{{ session('success') }}</div>@endif
+    @if ($lookupMessage)<div class="notice error" role="alert">{{ $lookupMessage }}</div>@endif
     @if ($errors->any())
         <div class="notice error" role="alert">
             <strong>Upload could not be completed:</strong>
@@ -99,7 +100,7 @@
 
 @if ($printChecklists)
     @foreach ($records as $record)
-        @include('ors._checklist-sheet', ['record' => $record])
+        @include('ors._checklist-sheet', ['record' => $record, 'requirements' => $checklistRequirements->get($record->getKey(), [])])
     @endforeach
     <script>window.addEventListener('load', () => window.print());</script>
 @endif

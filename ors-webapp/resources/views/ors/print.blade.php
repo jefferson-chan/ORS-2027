@@ -105,12 +105,12 @@
         @include('ors._dv-sheet', ['record' => $record])
     @endfor
 @elseif ($type === 'checklist')
-    @include('ors._checklist-sheet', ['record' => $record])
+    @include('ors._checklist-sheet', ['record' => $record, 'requirements' => $checklistRequirements])
 @else
     @for ($copy = 0; $copy < 3; $copy++)
         @include('ors._ors-sheet', ['record' => $record])
     @endfor
-    @include('ors._checklist-sheet', ['record' => $record])
+    @include('ors._checklist-sheet', ['record' => $record, 'requirements' => $checklistRequirements])
 @endif
 </body>
 </html>

@@ -139,7 +139,7 @@
     </div>
 
     <section class="announcement-box" role="note">
-        <strong>Public access:</strong> ORS records and exports are visible to anyone. Encoder email is entered by the submitter and is not verified.
+        <strong>Public access:</strong> ORS records and exports are visible to anyone. Encoder email is optional, supplied by the submitter, and not verified.
     </section>
 
     <section class="announcement-box">

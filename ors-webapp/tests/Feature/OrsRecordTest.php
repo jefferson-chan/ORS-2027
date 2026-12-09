@@ -6,8 +6,11 @@ use App\Models\OrsRecord;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -56,6 +59,98 @@ class OrsRecordTest extends TestCase
             ->assertSee('STATUS OF OBLIGATION')
             ->assertSee('Allotment Class')
             ->assertSee('Fund Cluster');
+    }
+
+    public function test_google_sheet_lookups_populate_rc_and_transaction_options(): void
+    {
+        $endpoint = 'https://script.google.com/macros/s/test/exec';
+        config([
+            'services.ors_lookup.endpoint' => $endpoint,
+            'services.ors_lookup.token' => 'test-token',
+        ]);
+        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
+        Http::fake([
+            'script.google.com/*' => Http::response([
+                'rc' => [
+                    'FS-AD' => ['office' => 'Accounting Division', 'subValue' => '001'],
+                ],
+                'checklist' => [
+                    ['name' => 'Payment Processing', 'docs' => ['Original invoice', 'Approved request']],
+                ],
+            ]),
+        ]);
+
+        $this->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('value="FS-AD"', false)
+            ->assertSee('Accounting Division')
+            ->assertSee('Payment Processing')
+            ->assertSee('Original invoice');
+
+        Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), 'action=lookups')
+            && str_contains($request->url(), 'token=test-token'));
+    }
+
+    public function test_google_sheet_lookup_failure_is_reported_without_breaking_the_form(): void
+    {
+        $endpoint = 'https://script.google.com/macros/s/test/exec';
+        config([
+            'services.ors_lookup.endpoint' => $endpoint,
+            'services.ors_lookup.token' => 'test-token',
+        ]);
+        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
+        Http::fake([
+            'script.google.com/*' => Http::response([], 401),
+        ]);
+
+        $this->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('Google Sheets lookups are temporarily unavailable.');
+    }
+
+    public function test_printed_checklist_uses_sheet_requirements_and_record_receiving_id(): void
+    {
+        $endpoint = 'https://script.google.com/macros/s/test/exec';
+        config([
+            'services.ors_lookup.endpoint' => $endpoint,
+            'services.ors_lookup.token' => 'test-token',
+        ]);
+        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
+        Http::fake([
+            'script.google.com/*' => Http::response([
+                'rc' => [],
+                'checklist' => [
+                    ['name' => 'Payment Processing', 'docs' => ['Original invoice', 'Approved request']],
+                    ['name' => 'Travel', 'docs' => ['Travel authority']],
+                ],
+            ]),
+        ]);
+        $record = OrsRecord::create([
+            'id_no' => 'ORS-00001',
+            'payee' => 'Sample Payee',
+            'office' => 'Sample Office',
+            'rc_code' => 'FS-AD',
+            'particulars' => 'Sample particulars',
+            'pap' => '310400100001000',
+            'amount' => '1250.50',
+            'activity_code' => 'ACT-2026-01',
+            'date_created' => now(),
+            'head_incharge' => 'Head Name',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'transaction_type' => 'Payment Processing',
+            'email' => '',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
+        $this->get(route('ors.print', ['record' => $record, 'type' => 'checklist']))
+            ->assertOk()
+            ->assertSee('Original invoice')
+            ->assertSee('Approved request')
+            ->assertDontSee('Travel authority')
+            ->assertSee('Receiving Control #:')
+            ->assertSee('ORS-00001');
     }
 
     public function test_saved_records_have_printable_ors_checklist_and_dv_templates(): void
@@ -137,6 +232,10 @@ class OrsRecordTest extends TestCase
             ->assertOk()
             ->assertSee('GASS-00001')
             ->assertSee('Print Checklists (1)');
+        $this->get(route('ors.gass', ['printChecklists' => 1]))
+            ->assertOk()
+            ->assertSee('Receiving Control #:')
+            ->assertSee('GASS-00001');
     }
 
     public function test_guest_can_save_public_record_with_submitted_email_and_retry_safely(): void
@@ -231,17 +330,35 @@ class OrsRecordTest extends TestCase
         $this->assertDatabaseCount('ors_records', 0);
     }
 
-    public function test_encoder_email_is_required_and_must_be_valid(): void
+    public function test_encoder_email_is_optional_but_must_be_valid_when_provided(): void
     {
-        $this->from(route('ors.index'))
-            ->post(route('ors.store'), ['email' => 'not-an-email'])
-            ->assertSessionHasErrors('email');
+        $payload = [
+            'submission_id' => (string) Str::uuid(),
+            'payee' => 'Sample Payee',
+            'office' => 'Sample Office',
+            'rc_code' => 'FS-AD',
+            'particulars' => 'Sample ORS particulars',
+            'pap' => '310400100001000',
+            'amount' => '1250.50',
+            'activity_code' => 'ACT-2026-01',
+            'head_incharge' => 'Head Name',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+        ];
 
         $this->from(route('ors.index'))
-            ->post(route('ors.store'), [])
+            ->post(route('ors.store'), [...$payload, 'email' => 'not-an-email'])
             ->assertSessionHasErrors('email');
 
-        $this->assertDatabaseCount('ors_records', 0);
+        $this->post(route('ors.store'), $payload)
+            ->assertRedirect(route('ors.index'))
+            ->assertSessionHas('success', 'Saved ORS record ORS-00001.');
+
+        $this->assertDatabaseHas('ors_records', [
+            'id_no' => 'ORS-00001',
+            'email' => '',
+        ]);
     }
 
     public function test_pending_create_migration_adopts_an_existing_ors_table(): void

@@ -11,7 +11,11 @@
             </div>
             <div class="cl-right">
                 <div class="cl-title">CHECKLIST OF REQUIREMENTS</div>
-                <div class="cl-row"><span class="cl-box"></span><span>Refer to the applicable FS-AD Citizen's Charter for transaction-specific requirements.</span></div>
+                @forelse (($requirements ?? []) as $requirement)
+                    <div class="cl-row"><span class="cl-box"></span><span>{{ $requirement }}</span></div>
+                @empty
+                    <div class="cl-row"><span class="cl-box"></span><span>No checklist requirements are configured for this transaction type.</span></div>
+                @endforelse
             </div>
         </div>
         <div class="cl-footnote">**Additional documentary requirements may be requested by the FS-Accounting Division, as applicable. Please refer to the FS-AD Citizen’s Charter.</div>

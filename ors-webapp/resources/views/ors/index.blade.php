@@ -48,6 +48,10 @@
         .control-button.print { background: #198754; }
         .control-button.gass { background: #7c3aed; }
         .control-hint { color: #6b7280; font: 11px/1.4 Arial, sans-serif; text-align: center; }
+        .lookup-preview { max-height: 150px; overflow-y: auto; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; color: #4b5563; font: 11px/1.4 Arial, sans-serif; }
+        .lookup-preview-item { display: flex; gap: 6px; margin-bottom: 5px; }
+        .lookup-preview-item:last-child { margin-bottom: 0; }
+        .lookup-preview-box { flex: 0 0 11px; height: 11px; margin-top: 2px; border: 1px solid #64748b; }
         .a4-sheet { display: flex; flex: 0 0 210mm; width: 210mm; height: 297mm; flex-direction: column; margin: 0; padding: 7mm 9mm; background: #fff; box-shadow: 0 0 10px #0003; color: #000; font: 9.5pt "Times New Roman", Times, serif; }
         .appendix-label { margin-bottom: 4px; text-align: right; font-size: 11pt; font-style: italic; }
         .ors-form-box { display: flex; width: 100%; min-height: 0; flex: 1; flex-direction: column; border: 2px solid #000; }
@@ -156,8 +160,11 @@
 
 <main>
     <div class="notice public-notice no-print" role="note">
-        Public access: ORS records and exports are visible to anyone. Encoder email is entered by the submitter and is not verified.
+        Public access: ORS records and exports are visible to anyone. Encoder email is optional, supplied by the submitter, and not verified.
     </div>
+    @unless ($lookups['available'])
+        <div class="notice validation no-print" role="alert">{{ $lookups['message'] }}</div>
+    @endunless
     @if (session('success'))
         <div class="notice success no-print" role="status">{{ session('success') }}</div>
     @endif
@@ -174,14 +181,26 @@
         <aside class="left-control-box no-print" aria-label="ORS form controls">
             <h2 id="entry-heading">Create ORS record</h2>
             <div class="control-group">
-                <label for="email">Encoder Email *</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" required>
+                <label for="email">Encoder Email (optional)</label>
+                <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255">
                 @error('email')<div class="error">{{ $message }}</div>@enderror
             </div>
             <div class="control-group">
                 <label for="transaction_type">Type of Transaction</label>
-                <input id="transaction_type" name="transaction_type" value="{{ old('transaction_type') }}" maxlength="150">
+                <select id="transaction_type" name="transaction_type">
+                    <option value="">Select transaction type</option>
+                    @if (old('transaction_type') && !in_array(old('transaction_type'), array_column($lookups['checklist'], 'name'), true))
+                        <option value="{{ old('transaction_type') }}" selected>{{ old('transaction_type') }}</option>
+                    @endif
+                    @foreach ($lookups['checklist'] as $transaction)
+                        <option value="{{ $transaction['name'] }}" @selected(old('transaction_type') === $transaction['name'])>{{ $transaction['name'] }}</option>
+                    @endforeach
+                </select>
                 @error('transaction_type')<div class="error">{{ $message }}</div>@enderror
+            </div>
+            <div class="control-group">
+                <label>Checklist requirements</label>
+                <div id="checklistPreview" class="lookup-preview" aria-live="polite">Select a transaction type to view requirements.</div>
             </div>
             <div class="control-row">
                 <div class="control-group">
@@ -270,7 +289,15 @@
                     <tbody>
                         <tr class="body-row">
                             <td class="col-rc">
-                                <input class="paper-input" id="rc_code" name="rc_code" type="text" value="{{ old('rc_code') }}" maxlength="100" aria-label="Responsibility Center" required>
+                                <select class="paper-select" id="rc_code" name="rc_code" aria-label="Responsibility Center" required>
+                                    <option value="">Select RC</option>
+                                    @if (old('rc_code') && !isset($lookups['rc'][old('rc_code')]))
+                                        <option value="{{ old('rc_code') }}" selected>{{ old('rc_code') }}</option>
+                                    @endif
+                                    @foreach ($lookups['rc'] as $code => $entry)
+                                        <option value="{{ $code }}" @selected(old('rc_code') === $code)>{{ $code }}</option>
+                                    @endforeach
+                                </select>
                                 @error('rc_code')<div class="error">{{ $message }}</div>@enderror
                             </td>
                             <td class="col-part">
@@ -379,6 +406,12 @@
     </section>
 </main>
 <script>
+    const rcLookup = @js($lookups['rc']);
+    const transactionChecklist = @js($lookups['checklist']);
+    const rcInput = document.getElementById('rc_code');
+    const officeInput = document.getElementById('office');
+    const transactionInput = document.getElementById('transaction_type');
+    const checklistPreview = document.getElementById('checklistPreview');
     const amountInput = document.getElementById('amount');
     const totalAmount = document.getElementById('totalAmount');
     const statusObligation = document.getElementById('statusObligation');
@@ -386,6 +419,42 @@
     const expenseInput = document.getElementById('expense_class');
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
+
+    function updateOfficeFromRc() {
+        const selected = rcLookup[rcInput.value];
+        if (selected) {
+            officeInput.value = selected.office ?? '';
+        } else if (rcInput.value === '') {
+            officeInput.value = '';
+        }
+    }
+
+    function updateChecklistPreview() {
+        checklistPreview.replaceChildren();
+        const selected = transactionChecklist.find(item => item.name === transactionInput.value);
+        const requirements = selected?.docs ?? [];
+
+        if (requirements.length === 0) {
+            checklistPreview.textContent = 'No checklist requirements listed for this transaction type.';
+            return;
+        }
+
+        requirements.forEach(requirement => {
+            const row = document.createElement('div');
+            row.className = 'lookup-preview-item';
+            const box = document.createElement('span');
+            box.className = 'lookup-preview-box';
+            const text = document.createElement('span');
+            text.textContent = requirement;
+            row.append(box, text);
+            checklistPreview.append(row);
+        });
+    }
+
+    rcInput.addEventListener('change', updateOfficeFromRc);
+    transactionInput.addEventListener('change', updateChecklistPreview);
+    updateOfficeFromRc();
+    updateChecklistPreview();
 
     function updateOrsTotal() {
         const amount = Number(amountInput.value);

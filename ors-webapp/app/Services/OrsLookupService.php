@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use UnexpectedValueException;
+
+class OrsLookupService
+{
+    /**
+     * @return array{available: bool, message: ?string, rc: array<string, array{office: string, subValue: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     */
+    public function data(): array
+    {
+        $endpoint = trim((string) config('services.ors_lookup.endpoint'));
+        if ($endpoint === '') {
+            return $this->unavailable('Google Sheets lookups are not configured. Contact the administrator.');
+        }
+
+        try {
+            $data = Cache::remember(
+                'ors-sheet-lookups-'.hash('sha256', $endpoint),
+                now()->addMinutes(30),
+                fn (): array => $this->fetch($endpoint),
+            );
+        } catch (ConnectionException|RequestException|UnexpectedValueException $exception) {
+            Log::warning('Unable to load ORS lookup data from Google Sheets.', [
+                'exception' => $exception::class,
+            ]);
+
+            return $this->unavailable('Google Sheets lookups are temporarily unavailable. Please try again later.');
+        }
+
+        return [
+            'available' => true,
+            'message' => null,
+            'rc' => $data['rc'],
+            'checklist' => $data['checklist'],
+        ];
+    }
+
+    /**
+     * @param  array{checklist: array<int, array{name: string, docs: array<int, string>}>}  $data
+     * @return array<int, string>
+     */
+    public function requirementsFor(array $data, ?string $transactionType): array
+    {
+        $transactionType = mb_strtolower(trim((string) $transactionType));
+        if ($transactionType === '') {
+            return [];
+        }
+
+        foreach ($data['checklist'] as $transaction) {
+            if (mb_strtolower($transaction['name']) === $transactionType) {
+                return $transaction['docs'];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array{rc: array<string, array{office: string, subValue: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     */
+    private function fetch(string $endpoint): array
+    {
+        $query = ['action' => 'lookups'];
+        $token = trim((string) config('services.ors_lookup.token'));
+        if ($token !== '') {
+            $query['token'] = $token;
+        }
+
+        $payload = Http::acceptJson()
+            ->timeout(10)
+            ->get($endpoint, $query)
+            ->throw()
+            ->json();
+
+        if (! is_array($payload) || ! is_array($payload['rc'] ?? null) || ! is_array($payload['checklist'] ?? null)) {
+            throw new UnexpectedValueException('The Google Sheets lookup response has an invalid shape.');
+        }
+
+        $rc = [];
+        foreach ($payload['rc'] as $code => $entry) {
+            if ((! is_string($code) && ! is_int($code)) || ! is_array($entry)) {
+                continue;
+            }
+
+            $code = trim((string) $code);
+            if ($code === '') {
+                continue;
+            }
+
+            $rc[$code] = [
+                'office' => is_scalar($entry['office'] ?? null) ? trim((string) $entry['office']) : '',
+                'subValue' => is_scalar($entry['subValue'] ?? null) ? trim((string) $entry['subValue']) : '',
+            ];
+        }
+
+        $checklist = [];
+        foreach ($payload['checklist'] as $transaction) {
+            if (! is_array($transaction) || ! is_string($transaction['name'] ?? null)) {
+                continue;
+            }
+
+            $name = trim($transaction['name']);
+            if ($name === '') {
+                continue;
+            }
+
+            $docs = is_array($transaction['docs'] ?? null)
+                ? array_values(array_filter(array_map(
+                    static fn ($doc): string => is_scalar($doc) ? trim((string) $doc) : '',
+                    $transaction['docs'],
+                ), static fn (string $doc): bool => $doc !== ''))
+                : [];
+
+            $checklist[] = ['name' => $name, 'docs' => $docs];
+        }
+
+        return ['rc' => $rc, 'checklist' => $checklist];
+    }
+
+    /**
+     * @return array{available: false, message: string, rc: array{}, checklist: array{}}
+     */
+    private function unavailable(string $message): array
+    {
+        return [
+            'available' => false,
+            'message' => $message,
+            'rc' => [],
+            'checklist' => [],
+        ];
+    }
+}

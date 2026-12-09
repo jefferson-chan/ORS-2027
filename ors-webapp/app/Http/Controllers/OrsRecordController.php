@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrsRecord;
+use App\Services\OrsLookupService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrsRecordController extends Controller
 {
+    public function __construct(private OrsLookupService $lookups) {}
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
@@ -40,14 +43,18 @@ class OrsRecordController extends Controller
             'savedRecord' => $request->session()->get('savedRecordId')
                 ? OrsRecord::find($request->session()->get('savedRecordId'))
                 : null,
+            'lookups' => $this->lookups->data(),
         ]);
     }
 
     public function print(OrsRecord $record, ?string $type = 'ors'): View
     {
+        $lookups = $this->lookups->data();
+
         return view('ors.print', [
             'record' => $record,
             'type' => $type ?: 'ors',
+            'checklistRequirements' => $this->lookups->requirementsFor($lookups, $record->transaction_type),
         ]);
     }
 
@@ -57,10 +64,16 @@ class OrsRecordController extends Controller
             ->where('id_no', 'like', 'GASS-%')
             ->orderByDesc('id')
             ->get();
+        $lookups = $this->lookups->data();
+        $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
+            $record->getKey() => $this->lookups->requirementsFor($lookups, $record->transaction_type),
+        ]);
 
         return view('ors.gass', [
             'records' => $records,
             'printChecklists' => $request->boolean('printChecklists'),
+            'checklistRequirements' => $checklistRequirements,
+            'lookupMessage' => $lookups['available'] ? null : $lookups['message'],
         ]);
     }
 
@@ -222,7 +235,7 @@ class OrsRecordController extends Controller
                     'date_created' => filled($date) ? Carbon::parse($date) : now(),
                     'email' => $request->string('email')->toString(),
                     'submission_id' => (string) Str::uuid(),
-                    'id_no' => null,
+                    'id_no' => $this->temporaryIdNo(),
                 ]);
                 $record->update([
                     'id_no' => 'GASS-'.str_pad((string) $record->getKey(), 5, '0', STR_PAD_LEFT),
@@ -247,7 +260,7 @@ class OrsRecordController extends Controller
             'object_code' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'activity_code' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
             'head_incharge' => ['required', 'string', 'max:255'],
             'head_position' => ['required', 'string', 'max:255'],
             'budget_chief' => ['required', 'string', 'max:255'],
@@ -268,7 +281,8 @@ class OrsRecordController extends Controller
 
                 $record = OrsRecord::create([
                     ...$validated,
-                    'id_no' => null,
+                    'email' => $validated['email'] ?? '',
+                    'id_no' => $this->temporaryIdNo(),
                     'date_created' => now(),
                 ]);
 
@@ -289,6 +303,15 @@ class OrsRecordController extends Controller
             ->route('ors.index')
             ->with('savedRecordId', $record->getKey())
             ->with('success', 'Saved ORS record '.$record->id_no.'.');
+    }
+
+    private function temporaryIdNo(): string
+    {
+        do {
+            $idNo = 'TMP'.Str::upper(Str::random(13));
+        } while (OrsRecord::where('id_no', $idNo)->exists());
+
+        return $idNo;
     }
 
     public function export(Request $request): StreamedResponse

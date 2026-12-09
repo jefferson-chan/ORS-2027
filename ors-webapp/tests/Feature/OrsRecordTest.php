@@ -51,6 +51,9 @@ class OrsRecordTest extends TestCase
         $this->get(route('ors.index'))
             ->assertOk()
             ->assertSee('Create ORS record')
+            ->assertSee('Appendix 11')
+            ->assertSee('DepEd Logo')
+            ->assertSee('STATUS OF OBLIGATION')
             ->assertSee('Allotment Class')
             ->assertSee('Fund Cluster');
     }

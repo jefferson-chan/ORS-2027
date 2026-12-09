@@ -6,6 +6,7 @@ use App\Models\OrsRecord;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -52,6 +53,87 @@ class OrsRecordTest extends TestCase
             ->assertSee('Create ORS record')
             ->assertSee('Allotment Class')
             ->assertSee('Fund Cluster');
+    }
+
+    public function test_saved_records_have_printable_ors_checklist_and_dv_templates(): void
+    {
+        $record = OrsRecord::create([
+            'id_no' => 'ORS-00001',
+            'payee' => 'Sample Payee',
+            'office' => 'Sample Office',
+            'rc_code' => 'FS-AD',
+            'particulars' => 'Sample ORS particulars',
+            'pap' => '310400100001000',
+            'object_code' => '5020101000',
+            'amount' => '1250.50',
+            'activity_code' => 'ACT-2026-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => now(),
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'serial_no' => 'SERIAL-001',
+            'fund_cluster' => '01101101',
+            'transaction_type' => 'Payment',
+            'email' => 'encoder@example.org',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
+        $this->get(route('ors.print', ['record' => $record, 'type' => 'ors']))
+            ->assertOk()
+            ->assertSee('OBLIGATION REQUEST AND STATUS')
+            ->assertSee('CHECKLIST OF REQUIREMENTS')
+            ->assertSee('ORS-00001');
+        $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))
+            ->assertOk()
+            ->assertSee('DISBURSEMENT VOUCHER')
+            ->assertSee('Appendix 32');
+        $this->get(route('ors.print', ['record' => $record, 'type' => 'checklist']))
+            ->assertOk()
+            ->assertSee('CHECKLIST OF REQUIREMENTS')
+            ->assertSee('Type of Document');
+        $this->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('ORS')
+            ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));
+    }
+
+    public function test_gass_template_download_and_csv_upload_use_gass_ids(): void
+    {
+        $template = $this->get(route('ors.gass.template'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString('Payee,"RC Code",Office,Particulars', $template->streamedContent());
+
+        $csv = implode(',', [
+            'Payee', '"RC Code"', 'Office', 'Particulars', 'MFO/PAP', '"UACS Code"',
+            'Amount', '"Activity Code"', '"Head Incharge"', '"Head Position"',
+            '"Budget Chief"', 'Designation', '"Serial No"', '"Fund Cluster"',
+            '"Transaction Type"', '"Allotment Type"', '"Expense Class"', 'Date',
+        ])."\n".implode(',', [
+            'GASS Payee', 'FS-GASS', 'GASS Office', 'GASS utility payment',
+            '"=""310400100018000"""', '"=""5021499000"""', '50000.00', 'ACT-GASS-01',
+            'Director Name', 'Director IV', 'Budget Chief', 'CAO',
+            '"=""GASS-2026-01"""', '01101101', 'Subsidy', 'CURRENT', 'MOOE', '12/01/2026',
+        ]);
+
+        $this->post(route('ors.gass.import'), [
+            'email' => 'encoder@example.org',
+            'file' => UploadedFile::fake()->createWithContent('gass.csv', $csv),
+        ])->assertRedirect(route('ors.gass'))
+            ->assertSessionHas('success', 'Uploaded 1 GASS records.');
+
+        $this->assertDatabaseHas('ors_records', [
+            'id_no' => 'GASS-00001',
+            'payee' => 'GASS Payee',
+            'pap' => '310400100018000',
+            'object_code' => '5021499000',
+            'email' => 'encoder@example.org',
+        ]);
+        $this->get(route('ors.gass'))
+            ->assertOk()
+            ->assertSee('GASS-00001')
+            ->assertSee('Print Checklists (1)');
     }
 
     public function test_guest_can_save_public_record_with_submitted_email_and_retry_safely(): void

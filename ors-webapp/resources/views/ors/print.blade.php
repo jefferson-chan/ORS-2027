@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ strtoupper($type) }} - {{ $record->id_no }}</title>
+    <style>
+        @page { size: A4 portrait; margin: 8mm 10mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 12px; background: #f4f4f4; color: #000; font: 9.5pt "Times New Roman", Times, serif; }
+        .print-actions { display: flex; justify-content: center; gap: 10px; margin: 12px auto; font-family: Arial, sans-serif; }
+        .print-actions a, .print-actions button { padding: 9px 16px; border: 0; border-radius: 5px; background: #00695c; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+        .sheet { width: 210mm; height: 297mm; margin: 0 auto; padding: 7mm 9mm; background: #fff; box-shadow: 0 0 10px #0002; display: flex; flex-direction: column; }
+        .appendix { flex: 0 0 auto; text-align: right; font-size: 11pt; font-style: italic; margin-bottom: 4px; }
+        .ors-box, .dv-box { width: 100%; flex: 1; display: flex; flex-direction: column; border: 2px solid #000; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        td, th { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+        .ors-header td { border-top: 0; border-bottom: 1.5px solid #000; vertical-align: middle; }
+        .logo { width: 14%; border-left: 0; border-right: 0; text-align: center; }
+        .logo img { width: 58px; height: 58px; object-fit: contain; }
+        .form-title { width: 52%; border-left: 0; text-align: center; }
+        .form-title strong { display: block; font-size: 12pt; letter-spacing: .3px; }
+        .form-title span { display: block; margin-top: 4px; font-size: 10pt; }
+        .serial { width: 34%; border-right: 0; padding: 6px 10px; font-size: 9pt; }
+        .serial div { display: flex; gap: 6px; margin-bottom: 6px; }
+        .serial div:last-child { margin-bottom: 0; }
+        .serial b { min-width: 78px; font-weight: normal; }
+        .info-label { width: 16%; text-align: center; vertical-align: middle; }
+        .info-value { padding: 4px 6px; }
+        .ors-grid { flex: 1; display: flex; flex-direction: column; }
+        .ors-grid thead { flex-shrink: 0; }
+        .ors-grid tbody { display: flex; flex: 1; }
+        .ors-grid tr { display: flex; width: 100%; }
+        .ors-grid th, .ors-grid td { display: block; }
+        .ors-grid th { text-align: center; vertical-align: middle; font-weight: normal; border-bottom: 1.5px solid #000; }
+        .col-rc { width: 16%; }.col-part { width: 39%; }.col-pap { width: 14%; }.col-uacs { width: 13%; }.col-amount { width: 18%; }
+        .ors-grid tbody td { min-height: 100%; padding: 8px 5px 4px; }
+        .particulars { white-space: pre-wrap; line-height: 1.25; }
+        .activity { margin-top: 18px; font-size: 9pt; }
+        .total-label { margin-top: 10px; text-align: right; font-weight: bold; }
+        .amount-column { display: flex; height: 100%; flex-direction: column; justify-content: space-between; text-align: right; }
+        .amount-total { font-weight: bold; }
+        .certificates td { width: 50%; padding: 0; }
+        .cert-heading { display: flex; min-height: 58px; }
+        .letter { flex: 0 0 34px; padding: 2px 5px; border-right: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
+        .cert-text { padding: 4px 8px; font-size: 8.8pt; line-height: 1.3; text-align: justify; }
+        .signatures { padding: 18px 12px 10px 6px; font-size: 9pt; }
+        .signature-row { display: flex; gap: 8px; margin-bottom: 11px; }
+        .signature-row span:first-child { width: 78px; }
+        .signature-line { flex: 1; min-height: 15px; border-bottom: 1px solid #000; text-align: center; font-weight: bold; }
+        .signature-caption { margin: -7px 0 12px 86px; text-align: center; font-size: 8pt; }
+        .status-title { text-align: center; font-weight: bold; }
+        .status-grid th, .status-grid td { text-align: center; vertical-align: middle; font-size: 8.5pt; padding: 3px 2px; }
+        .status-grid .status-amount { height: 70px; text-align: right; }
+        .page-footer { margin-top: 8px; text-align: center; font-size: 10pt; }
+        .dv-box { font-size: 9pt; }
+        .dv-box td, .dv-box th { padding: 3px 5px; }
+        .dv-top td { border-top: 0; border-bottom: 1.5px solid #000; }
+        .dv-heading { width: 75%; text-align: center; vertical-align: middle; }
+        .dv-heading div:first-child { text-decoration: underline; }
+        .dv-heading strong { display: block; margin-top: 8px; font-size: 13pt; }
+        .dv-meta { width: 25%; line-height: 1.45; }
+        .dv-meta-line { min-height: 17px; margin-bottom: 4px; border-bottom: 1px solid #000; text-align: center; }
+        .dv-mop { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .check-box { display: inline-block; width: 13px; height: 13px; margin-right: 3px; border: 1px solid #000; vertical-align: middle; }
+        .dv-main { flex: 1; display: flex; flex-direction: column; }
+        .dv-particulars { flex: 1; min-height: 70px; text-align: center; white-space: pre-wrap; }
+        .dv-total { border-top: 1px solid #000; border-bottom: 3px double #000; text-align: right; font-weight: bold; }
+        .dv-cert { min-height: 75px; padding: 4px 8px; }
+        .dv-signature { min-height: 55px; padding-top: 35px; text-align: center; }
+        .cl-sheet { width: 210mm; height: 297mm; margin: 0 auto; padding: 18mm; background: #fff; box-shadow: 0 0 10px #0002; display: flex; flex-direction: column; justify-content: space-between; font: 9.5pt Arial, Calibri, sans-serif; }
+        .cl-header { margin: 0 0 10px 36px; border-collapse: collapse; }
+        .cl-header td { padding: 2px 0; border: 0; vertical-align: top; }
+        .cl-label { width: 185px; font-weight: bold; }
+        .cl-columns { display: flex; gap: 24px; align-items: flex-start; margin-top: 4px; }
+        .cl-left { width: 58%; padding-left: 36px; }
+        .cl-right { width: 42%; padding-top: 68px; }
+        .cl-row { display: flex; gap: 8px; margin-bottom: 7px; line-height: 1.3; }
+        .cl-box { flex: 0 0 12px; height: 12px; border: 1px solid #333; }
+        .cl-title { margin-bottom: 8px; font-weight: bold; font-size: 9pt; }
+        .cl-footnote { margin: 10px 0 0 36px; font-size: 8.5pt; font-weight: bold; line-height: 1.35; }
+        .cl-qr { margin: 18px 0 10px 36px; }
+        .cl-qr img { display: block; width: 155px; height: 155px; object-fit: contain; margin-bottom: 12px; }
+        @media print {
+            body { padding: 0; background: #fff; }
+            .no-print { display: none !important; }
+            .sheet, .cl-sheet { width: 100%; height: 281mm; margin: 0; padding: 0; box-shadow: none; }
+            .cl-sheet { padding: 12mm 15mm; }
+            .sheet + .sheet, .cl-sheet { break-before: page; page-break-before: always; }
+            .print-type-checklist .cl-sheet { break-before: auto; page-break-before: auto; }
+        }
+    </style>
+</head>
+<body class="print-type-{{ $type }}">
+<div class="print-actions no-print">
+    <a href="{{ route('ors.index') }}">Back to ORS records</a>
+    <button type="button" onclick="window.print()">Print</button>
+    @if ($type !== 'dv')
+        <a href="{{ route('ors.print', ['record' => $record, 'type' => 'dv']) }}">Print DV (3 copies)</a>
+    @endif
+</div>
+
+@if ($type === 'dv')
+    @for ($copy = 0; $copy < 3; $copy++)
+        @include('ors._dv-sheet', ['record' => $record])
+    @endfor
+@elseif ($type === 'checklist')
+    @include('ors._checklist-sheet', ['record' => $record])
+@else
+    @for ($copy = 0; $copy < 3; $copy++)
+        @include('ors._ors-sheet', ['record' => $record])
+    @endfor
+    @include('ors._checklist-sheet', ['record' => $record])
+@endif
+</body>
+</html>

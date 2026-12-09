@@ -43,6 +43,11 @@
         .muted { color: #64748b; }
         .pagination { margin-top: 1rem; }
         .error { margin-top: .25rem; color: #b91c1c; font-size: .82rem; }
+        .portal-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+        .portal-links a { display: inline-block; padding: .55rem .85rem; border-radius: 7px; background: #0f766e; color: #fff; font-weight: 650; text-decoration: none; }
+        .saved-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+        .saved-actions a { display: inline-block; padding: .65rem 1rem; border-radius: 7px; background: #15803d; color: #fff; font-weight: 650; text-decoration: none; }
+        .record-actions { display: flex; gap: .5rem; white-space: nowrap; }
         @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { header { align-items: flex-start; } .form-grid { grid-template-columns: 1fr; } .field.wide { grid-column: auto; } .table-head { align-items: stretch; flex-direction: column; } .search { width: 100%; } .search input { width: 100%; } }
     </style>
@@ -52,6 +57,7 @@
     <h1><a href="{{ route('home') }}" style="color:inherit;text-decoration:none">ORS Records</a></h1>
     <div style="display:flex;align-items:center;gap:.75rem">
         <a class="button" href="{{ route('home') }}" style="background:#fff;color:#0f4c5c">Home</a>
+        <a class="button" href="{{ route('ors.gass') }}" style="background:#fff;color:#0f4c5c">GASS Upload</a>
         <span>Public access</span>
     </div>
 </header>
@@ -62,6 +68,12 @@
     </div>
     @if (session('success'))
         <div class="notice success" role="status">{{ session('success') }}</div>
+    @endif
+    @if ($savedRecord)
+        <div class="saved-actions" aria-label="Print saved record">
+            <a href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'ors']) }}">Open ORS &amp; Checklist Print Template</a>
+            <a href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'dv']) }}" style="background:#0f766e">Open DV Print Template</a>
+        </div>
     @endif
     @if ($errors->any())
         <div class="notice validation" role="alert">
@@ -112,15 +124,16 @@
         <div class="table-wrap">
             <table>
                 <thead><tr>
-                    <th>ID no.</th><th>Payee</th><th>Office</th><th>RC Code</th><th>Particulars</th><th>PAP</th><th>Object Code</th><th>Amount</th><th>Activity Code</th><th>Head In-Charge</th><th>Date Created</th><th>Head Position</th><th>Budget Chief</th><th>Designation</th><th>Serial No.</th><th>Fund Cluster</th><th>Type of Transaction</th><th>Allotment Class</th><th>Expense Class</th><th>Email</th>
+                    <th>ID no.</th><th>Payee</th><th>Office</th><th>RC Code</th><th>Particulars</th><th>PAP</th><th>Object Code</th><th>Amount</th><th>Activity Code</th><th>Head In-Charge</th><th>Date Created</th><th>Head Position</th><th>Budget Chief</th><th>Designation</th><th>Serial No.</th><th>Fund Cluster</th><th>Type of Transaction</th><th>Allotment Class</th><th>Expense Class</th><th>Email</th><th>Print</th>
                 </tr></thead>
                 <tbody>
                 @forelse ($records as $record)
                     <tr>
                         <td>{{ $record->id_no }}</td><td>{{ $record->payee }}</td><td>{{ $record->office }}</td><td>{{ $record->rc_code }}</td><td>{{ $record->particulars }}</td><td>{{ $record->pap }}</td><td>{{ $record->object_code }}</td><td class="amount">{{ number_format((float) $record->amount, 2) }}</td><td>{{ $record->activity_code }}</td><td>{{ $record->head_incharge }}</td><td>{{ $record->date_created->format('Y-m-d H:i') }}</td><td>{{ $record->head_position }}</td><td>{{ $record->budget_chief }}</td><td>{{ $record->designation }}</td><td>{{ $record->serial_no }}</td><td>{{ $record->fund_cluster }}</td><td>{{ $record->transaction_type }}</td><td>{{ $record->allotment_class }}</td><td>{{ $record->expense_class }}</td><td>{{ $record->email }}</td>
+                        <td><div class="record-actions"><a href="{{ route('ors.print', ['record' => $record, 'type' => 'ors']) }}">ORS</a><a href="{{ route('ors.print', ['record' => $record, 'type' => 'dv']) }}">DV</a></div></td>
                     </tr>
                 @empty
-                    <tr><td colspan="20" class="muted">No ORS records found.</td></tr>
+                    <tr><td colspan="21" class="muted">No ORS records found.</td></tr>
                 @endforelse
                 </tbody>
             </table>

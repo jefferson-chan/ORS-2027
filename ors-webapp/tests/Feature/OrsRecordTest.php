@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\OrsRecord;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -159,5 +161,24 @@ class OrsRecordTest extends TestCase
             'migration' => '2026_12_09_000000_create_ors_records_table',
         ]);
         $this->assertDatabaseCount('ors_records', 0);
+    }
+
+    public function test_pending_migration_adds_submission_id_to_an_existing_legacy_table(): void
+    {
+        Schema::table('ors_records', function (Blueprint $table): void {
+            $table->dropUnique(['submission_id']);
+            $table->dropColumn('submission_id');
+        });
+        DB::table('migrations')
+            ->where('migration', '2026_12_09_000000_create_ors_records_table')
+            ->delete();
+
+        $this->artisan('migrate')
+            ->assertExitCode(0);
+
+        $this->assertTrue(Schema::hasColumn('ors_records', 'submission_id'));
+        $this->assertDatabaseHas('migrations', [
+            'migration' => '2026_12_09_000000_create_ors_records_table',
+        ]);
     }
 }

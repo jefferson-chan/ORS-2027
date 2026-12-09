@@ -9,6 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('ors_records')) {
+            if (! Schema::hasColumn('ors_records', 'submission_id')) {
+                Schema::table('ors_records', function (Blueprint $table): void {
+                    $table->uuid('submission_id')->nullable();
+                });
+            }
+
             $requiredColumns = [
                 'id', 'id_no', 'payee', 'office', 'rc_code', 'particulars', 'pap',
                 'object_code', 'amount', 'activity_code', 'head_incharge', 'date_created',

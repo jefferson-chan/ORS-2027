@@ -49,6 +49,7 @@ class OrsRecordController extends Controller
             'object_code' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'activity_code' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255'],
             'head_incharge' => ['required', 'string', 'max:255'],
             'head_position' => ['required', 'string', 'max:255'],
             'budget_chief' => ['required', 'string', 'max:255'],
@@ -61,7 +62,7 @@ class OrsRecordController extends Controller
         ]);
 
         try {
-            $record = DB::transaction(function () use ($validated, $request) {
+            $record = DB::transaction(function () use ($validated) {
                 $existing = OrsRecord::where('submission_id', $validated['submission_id'])->first();
                 if ($existing) {
                     return $existing;
@@ -71,7 +72,6 @@ class OrsRecordController extends Controller
                     ...$validated,
                     'id_no' => null,
                     'date_created' => now(),
-                    'email' => (string) $request->user()->email,
                 ]);
 
                 $record->update([

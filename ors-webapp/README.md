@@ -59,26 +59,19 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## ORS Records Webpage
 
-This app replaces the Apps Script spreadsheet write with an authenticated webpage backed by MySQL. It creates `ors_records` for the requested fields, generates `ORS-00001`-style IDs, stamps creation time, and stores the signed-in user's email. A unique submission token prevents a retried form from creating a second record.
+This app replaces the Apps Script spreadsheet write with a public webpage backed by MySQL. It creates `ors_records` for the requested fields, generates `ORS-00001`-style IDs, stamps creation time, and stores the submitter-provided email. A unique submission token prevents a retried form from creating a second record.
 
-After login, `/` now opens the ORS Template 2027 portal homepage. The database form and saved-record list are available from its **Open ORS Records** button at `/ors`; `/login` remains the separate sign-in page. Visitors can create an account from the login page at `/register`. Registration is open to anyone, and every registered account can access the same ORS records and exports.
+The public portal homepage is `/`. The database form and saved-record list are available from its **Open ORS Records** button at `/ors`; exports are available at `/ors/export`. No sign-in or registration is required. Anyone can view, export, and submit records, and the email entered on a record is not verified. Do not store information here unless it is appropriate for public access.
 
 ### MySQL configuration
 
 In Laravel Cloud, set these as **server-side environment variables** for the web app. Never place the DB username/password in Blade, JavaScript, or a committed `.env` file.
 
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=db-a35f1d49-45ff-4301-81cd-fad18e287a3b.ap-southeast-1.public.db.laravel.cloud
-DB_PORT=3306
-DB_DATABASE=<database name from Laravel Cloud>
-DB_USERNAME=<database username from Laravel Cloud>
-DB_PASSWORD=<database password from Laravel Cloud>
-```
+Use the current connection values shown in your Laravel Cloud environment; do not rely on an old database hostname. Set `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT=3306`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` as server-side environment variables.
 
 Set the remaining Laravel production variables too (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, and `APP_URL`). Ensure `pdo_mysql` is enabled in the deployment runtime.
 
-### Deploy and create the first user
+### Deploy
 
 Run migrations against the configured MySQL database:
 
@@ -86,13 +79,7 @@ Run migrations against the configured MySQL database:
 php artisan migrate --force
 ```
 
-Create a login account from the server/CLI if needed. The command prompts for a username and password:
-
-```sh
-php artisan ors:user encoder@example.org "Encoder Name"
-```
-
-The command prompts for a password without echoing it and requires at least 12 characters. Public registration is also available at `/register`. Deploy the app with its document root set to `ors-webapp/public`.
+Deploy the app with its document root set to `ors-webapp/public`.
 
 ### Run locally
 
@@ -102,7 +89,6 @@ Copy `.env.example` to `.env`, enter the MySQL database name, username, and pass
 composer install
 php artisan key:generate
 php artisan migrate
-php artisan ors:user encoder@example.org "Encoder Name"
 php artisan serve
 ```
 

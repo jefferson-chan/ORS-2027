@@ -54,16 +54,6 @@
             font-size: .82rem;
         }
 
-        .account-bar button {
-            padding: 6px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            background: white;
-            color: var(--text-main);
-            font: inherit;
-            cursor: pointer;
-        }
-
         .portal-header { margin-bottom: 24px; }
         .portal-title { font-size: 1.85rem; font-weight: 800; color: var(--text-main); letter-spacing: -.02em; }
         .portal-subtitle { margin-top: 4px; color: var(--text-muted); font-size: .9rem; }
@@ -140,17 +130,17 @@
 <body>
 <main class="container">
     <div class="account-bar">
-        <span>Signed in as {{ auth()->user()->name }}</span>
-        <form method="post" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Sign out</button>
-        </form>
+        <span>Public portal - no sign-in required</span>
     </div>
 
     <div class="portal-header">
         <h1 class="portal-title">ORS Template 2027</h1>
         <p class="portal-subtitle">Obligation Request and Status Portal</p>
     </div>
+
+    <section class="announcement-box" role="note">
+        <strong>Public access:</strong> ORS records and exports are visible to anyone. Encoder email is entered by the submitter and is not verified.
+    </section>
 
     <section class="announcement-box">
         <span class="announcement-badge">Announcement</span>

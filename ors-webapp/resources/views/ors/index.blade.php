@@ -26,6 +26,7 @@
         .readonly { min-height: 42px; display: flex; align-items: center; padding: .6rem .7rem; border: 1px dashed #cbd5e1; border-radius: 7px; background: #f8fafc; color: #64748b; font-size: .9rem; }
         .actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
         .notice { margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 8px; }
+        .public-notice { border: 1px solid #facc15; background: #fefce8; color: #854d0e; }
         .success { background: #dcfce7; color: #166534; }
         .validation { background: #fee2e2; color: #991b1b; }
         .validation ul { margin: .25rem 0 0; padding-left: 1.2rem; }
@@ -51,14 +52,14 @@
     <h1><a href="{{ route('home') }}" style="color:inherit;text-decoration:none">ORS Records</a></h1>
     <div style="display:flex;align-items:center;gap:.75rem">
         <a class="button" href="{{ route('home') }}" style="background:#fff;color:#0f4c5c">Home</a>
-        <form method="post" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Sign out · {{ auth()->user()->name }}</button>
-        </form>
+        <span>Public access</span>
     </div>
 </header>
 
 <main>
+    <div class="notice public-notice" role="note">
+        Public access: ORS records and exports are visible to anyone. Encoder email is entered by the submitter and is not verified.
+    </div>
     @if (session('success'))
         <div class="notice success" role="status">{{ session('success') }}</div>
     @endif
@@ -77,7 +78,7 @@
             <div class="form-grid">
                 <div class="field"><label>ID no.</label><div class="readonly">Generated after saving</div></div>
                 <div class="field"><label>Date created</label><div class="readonly">Set automatically on save</div></div>
-                <div class="field"><label>Email</label><div class="readonly">{{ auth()->user()->email }}</div></div>
+                <div class="field"><label for="email">Encoder Email *</label><input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255" required>@error('email')<div class="error">{{ $message }}</div>@enderror</div>
                 <div class="field"><label for="payee">Payee *</label><input id="payee" name="payee" value="{{ old('payee') }}" maxlength="255" required>@error('payee')<div class="error">{{ $message }}</div>@enderror</div>
                 <div class="field"><label for="office">Office *</label><input id="office" name="office" value="{{ old('office') }}" maxlength="255" required>@error('office')<div class="error">{{ $message }}</div>@enderror</div>
                 <div class="field"><label for="rc_code">RC Code *</label><input id="rc_code" name="rc_code" value="{{ old('rc_code') }}" maxlength="100" required>@error('rc_code')<div class="error">{{ $message }}</div>@enderror</div>

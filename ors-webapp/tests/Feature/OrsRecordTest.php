@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\OrsRecord;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -142,6 +143,21 @@ class OrsRecordTest extends TestCase
             ->post(route('ors.store'), $payload)
             ->assertSessionHasErrors('amount');
 
+        $this->assertDatabaseCount('ors_records', 0);
+    }
+
+    public function test_pending_create_migration_adopts_an_existing_ors_table(): void
+    {
+        DB::table('migrations')
+            ->where('migration', '2026_12_09_000000_create_ors_records_table')
+            ->delete();
+
+        $this->artisan('migrate')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('migrations', [
+            'migration' => '2026_12_09_000000_create_ors_records_table',
+        ]);
         $this->assertDatabaseCount('ors_records', 0);
     }
 }

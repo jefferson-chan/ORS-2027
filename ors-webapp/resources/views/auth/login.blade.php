@@ -14,6 +14,7 @@
         input { width: 100%; padding: .75rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
         input:focus { outline: 3px solid #0f766e33; border-color: #0f766e; }
         button { width: 100%; margin-top: 1.25rem; padding: .8rem; border: 0; border-radius: 8px; background: #0f766e; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+        .register-link { display: block; margin-top: 1rem; color: #0f766e; text-align: center; font-weight: 650; }
         .error { margin-top: .35rem; color: #b91c1c; font-size: .9rem; }
     </style>
 </head>
@@ -31,6 +32,7 @@
         @error('password') <div class="error">{{ $message }}</div> @enderror
         <button type="submit">Sign in</button>
     </form>
+    <a class="register-link" href="{{ route('register') }}">Create a new account</a>
 </main>
 </body>
 </html>

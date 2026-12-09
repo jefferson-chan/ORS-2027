@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -29,6 +30,41 @@ class OrsRecordTest extends TestCase
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('Sign in with an authorized account');
+    }
+
+    public function test_guest_can_register_and_is_signed_in(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Create a new account');
+
+        $this->post(route('register.store'), [
+            'name' => 'New Encoder',
+            'email' => 'new-encoder@example.org',
+            'password' => 'StrongPassword2026!',
+            'password_confirmation' => 'StrongPassword2026!',
+        ])->assertRedirect(route('home'));
+
+        $user = User::where('email', 'new-encoder@example.org')->firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue(Hash::check('StrongPassword2026!', $user->password));
+    }
+
+    public function test_registration_rejects_duplicate_email_and_short_or_unconfirmed_password(): void
+    {
+        User::factory()->create(['email' => 'existing@example.org']);
+
+        $this->from(route('register'))
+            ->post(route('register.store'), [
+                'name' => 'New Encoder',
+                'email' => 'existing@example.org',
+                'password' => 'short',
+                'password_confirmation' => 'different',
+            ])
+            ->assertSessionHasErrors(['email', 'password']);
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertGuest();
     }
 
     public function test_signed_in_user_sees_the_portal_homepage_with_a_link_to_ors_records(): void

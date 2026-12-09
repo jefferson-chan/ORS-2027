@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrsRecordController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,9 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
-    Route::get('/', [OrsRecordController::class, 'index'])->name('ors.index');
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/ors', [OrsRecordController::class, 'index'])->name('ors.index');
     Route::post('/ors', [OrsRecordController::class, 'store'])->name('ors.store');
+    Route::get('/ors/export', [OrsRecordController::class, 'export'])
+        ->name('ors.export');
 });

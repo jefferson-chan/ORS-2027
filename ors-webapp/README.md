@@ -61,6 +61,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 This app replaces the Apps Script spreadsheet write with an authenticated webpage backed by MySQL. It creates `ors_records` for the requested fields, generates `ORS-00001`-style IDs, stamps creation time, and stores the signed-in user's email. A unique submission token prevents a retried form from creating a second record.
 
+After login, `/` now opens the ORS Template 2027 portal homepage. The database form and saved-record list are available from its **Open ORS Records** button at `/ors`; `/login` remains the separate sign-in page.
+
 ### MySQL configuration
 
 In Laravel Cloud, set these as **server-side environment variables** for the web app. Never place the DB username/password in Blade, JavaScript, or a committed `.env` file.

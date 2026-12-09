@@ -48,11 +48,14 @@
 </head>
 <body>
 <header>
-    <h1>Obligation Request and Status · Records</h1>
-    <form method="post" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit">Sign out · {{ auth()->user()->name }}</button>
-    </form>
+    <h1><a href="{{ route('home') }}" style="color:inherit;text-decoration:none">ORS Records</a></h1>
+    <div style="display:flex;align-items:center;gap:.75rem">
+        <a class="button" href="{{ route('home') }}" style="background:#fff;color:#0f4c5c">Home</a>
+        <form method="post" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit">Sign out · {{ auth()->user()->name }}</button>
+        </form>
+    </div>
 </header>
 
 <main>

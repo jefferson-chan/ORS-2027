@@ -18,6 +18,27 @@ class OrsRecordTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
+    public function test_portal_home_redirects_guests_to_the_separate_login_page(): void
+    {
+        $this->get(route('home'))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Sign in with an authorized account');
+    }
+
+    public function test_signed_in_user_sees_the_portal_homepage_with_a_link_to_ors_records(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('ORS Template 2027')
+            ->assertSee('Box B Signatory Reference')
+            ->assertSee('Open ORS Records')
+            ->assertSee(route('ors.index'));
+    }
+
     public function test_signed_in_user_can_view_the_entry_form_and_all_columns(): void
     {
         $this->actingAs(User::factory()->create())
@@ -86,6 +107,12 @@ class OrsRecordTest extends TestCase
             ->assertOk()
             ->assertSee('ORS-00001')
             ->assertSee('1,250.50');
+
+        $exportResponse = $this->actingAs($user)
+            ->get(route('ors.export'))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $this->assertStringContainsString('Sample Payee', $exportResponse->streamedContent());
 
         $this->actingAs($user)
             ->post(route('ors.store'), $payload)

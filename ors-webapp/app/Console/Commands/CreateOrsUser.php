@@ -27,6 +27,23 @@ class CreateOrsUser extends Command
             return self::FAILURE;
         }
 
+        $username = trim((string) $this->ask('Username'));
+        if (
+            $username === ''
+            || strlen($username) > 255
+            || preg_match('/\A[a-zA-Z0-9_-]+\z/', $username) !== 1
+        ) {
+            $this->error('Enter a username using only letters, numbers, dashes, or underscores.');
+
+            return self::FAILURE;
+        }
+
+        if (User::where('username', $username)->exists()) {
+            $this->error('That username is already in use.');
+
+            return self::FAILURE;
+        }
+
         $password = $this->secret('Password (minimum 12 characters)');
         $confirmation = $this->secret('Confirm password');
 
@@ -38,6 +55,7 @@ class CreateOrsUser extends Command
 
         User::create([
             'name' => (string) ($this->argument('name') ?: strstr($email, '@', true)),
+            'username' => $username,
             'email' => $email,
             'password' => Hash::make($password),
         ]);

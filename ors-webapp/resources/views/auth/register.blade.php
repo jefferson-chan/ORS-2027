@@ -29,6 +29,10 @@
         <input id="name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" maxlength="255" required autofocus>
         @error('name') <div class="error">{{ $message }}</div> @enderror
 
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ old('username') }}" autocomplete="username" maxlength="255" pattern="[A-Za-z0-9_-]+" required>
+        @error('username') <div class="error">{{ $message }}</div> @enderror
+
         <label for="email">Email</label>
         <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" maxlength="255" required>
         @error('email') <div class="error">{{ $message }}</div> @enderror

@@ -86,13 +86,13 @@ Run migrations against the configured MySQL database:
 php artisan migrate --force
 ```
 
-Create authorized login accounts from the server/CLI. Registration is intentionally disabled:
+Create a login account from the server/CLI if needed. The command prompts for a username and password:
 
 ```sh
 php artisan ors:user encoder@example.org "Encoder Name"
 ```
 
-The command prompts for a password without echoing it and requires at least 12 characters. Deploy the app with its document root set to `ors-webapp/public`.
+The command prompts for a password without echoing it and requires at least 12 characters. Public registration is also available at `/register`. Deploy the app with its document root set to `ors-webapp/public`.
 
 ### Run locally
 

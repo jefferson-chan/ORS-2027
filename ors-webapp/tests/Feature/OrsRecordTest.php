@@ -40,6 +40,7 @@ class OrsRecordTest extends TestCase
 
         $this->post(route('register.store'), [
             'name' => 'New Encoder',
+            'username' => 'new_encoder',
             'email' => 'new-encoder@example.org',
             'password' => 'StrongPassword2026!',
             'password_confirmation' => 'StrongPassword2026!',
@@ -47,6 +48,7 @@ class OrsRecordTest extends TestCase
 
         $user = User::where('email', 'new-encoder@example.org')->firstOrFail();
         $this->assertAuthenticatedAs($user);
+        $this->assertSame('new_encoder', $user->username);
         $this->assertTrue(Hash::check('StrongPassword2026!', $user->password));
     }
 
@@ -57,6 +59,7 @@ class OrsRecordTest extends TestCase
         $this->from(route('register'))
             ->post(route('register.store'), [
                 'name' => 'New Encoder',
+                'username' => 'new_encoder',
                 'email' => 'existing@example.org',
                 'password' => 'short',
                 'password_confirmation' => 'different',
@@ -215,6 +218,31 @@ class OrsRecordTest extends TestCase
         $this->assertTrue(Schema::hasColumn('ors_records', 'submission_id'));
         $this->assertDatabaseHas('migrations', [
             'migration' => '2026_12_09_000000_create_ors_records_table',
+        ]);
+    }
+
+    public function test_pending_username_migration_preserves_existing_users(): void
+    {
+        $user = User::factory()->create();
+        Schema::table('users', function (Blueprint $table): void {
+            $table->dropUnique(['username']);
+            $table->dropColumn('username');
+        });
+        DB::table('migrations')
+            ->where('migration', '2026_12_09_000001_add_username_to_users_table')
+            ->delete();
+
+        $this->artisan('migrate')
+            ->assertExitCode(0);
+
+        $this->assertTrue(Schema::hasColumn('users', 'username'));
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'email' => $user->email,
+            'username' => null,
+        ]);
+        $this->assertDatabaseHas('migrations', [
+            'migration' => '2026_12_09_000001_add_username_to_users_table',
         ]);
     }
 }

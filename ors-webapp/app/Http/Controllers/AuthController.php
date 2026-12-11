@@ -44,8 +44,12 @@ class AuthController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            $message = $user->approval_status === 'rejected'
+                ? 'Your account request was rejected. Contact an administrator.'
+                : 'Your account is awaiting administrator approval.';
+
             return back()
-                ->withErrors(['login' => 'Your account is awaiting administrator approval.'])
+                ->withErrors(['login' => $message])
                 ->onlyInput('login');
         }
 

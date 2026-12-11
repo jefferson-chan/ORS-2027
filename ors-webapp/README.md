@@ -61,7 +61,15 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 The portal homepage is `/`. Users can request an account at `/register`; new accounts are stored in MySQL with a pending status and cannot sign in until an administrator approves them. Approved users can create and view `ors_records`, upload GASS records, and export reports. Passwords are hashed by Laravel. A unique submission token prevents a retried ORS form from creating a duplicate record.
 
-The first administrator must be bootstrapped from the server command line. Register the account, then run:
+The first administrator must be bootstrapped from the server command line. To create a new account with username `admin` without using the registration form, run this in an interactive shell:
+
+```sh
+php artisan ors:create-admin admin@example.org
+```
+
+Replace the example email with your own. Enter and confirm the password at the hidden prompts; do not put it in the command, source code, or environment variables. Choose a unique, strong password. The command refuses to overwrite an existing username or email.
+
+Alternatively, register an account and promote it:
 
 ```sh
 php artisan ors:make-admin admin@example.org

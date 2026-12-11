@@ -64,6 +64,73 @@ class AccountAndChecklistTest extends TestCase
         $this->get(route('admin.users.index'))->assertOk();
     }
 
+    public function test_admin_can_be_created_from_the_terminal_and_sign_in_with_username(): void
+    {
+        $this->artisan('ors:create-admin', ['email' => 'admin@example.org'])
+            ->expectsQuestion('Administrator password (at least 8 characters)', 'sample-pass-123')
+            ->expectsQuestion('Confirm administrator password', 'sample-pass-123')
+            ->assertExitCode(0);
+
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->assertSame('approved', $admin->approval_status);
+        $this->assertTrue($admin->is_admin);
+        $this->assertTrue(Hash::check('sample-pass-123', $admin->password));
+
+        $this->post(route('login.store'), [
+            'login' => 'admin',
+            'password' => 'sample-pass-123',
+        ])->assertRedirect(route('ors.index'));
+        $this->get(route('ors.index'))->assertOk();
+        $this->get(route('admin.users.index'))->assertOk();
+        $this->get(route('admin.checklists.index'))->assertOk();
+    }
+
+    public function test_create_admin_does_not_overwrite_an_existing_admin_username(): void
+    {
+        $user = User::factory()->create(['username' => 'admin', 'is_admin' => false]);
+        $this->artisan('ors:create-admin', ['email' => 'new-admin@example.org'])
+            ->assertExitCode(1);
+
+        $this->assertFalse($user->fresh()->is_admin);
+        $this->assertDatabaseMissing('users', ['email' => 'new-admin@example.org']);
+    }
+
+    public function test_create_admin_rejects_mismatched_passwords(): void
+    {
+        $this->artisan('ors:create-admin', ['email' => 'admin@example.org'])
+            ->expectsQuestion('Administrator password (at least 8 characters)', 'sample-pass-123')
+            ->expectsQuestion('Confirm administrator password', 'different-pass-123')
+            ->assertExitCode(1);
+
+        $this->assertDatabaseMissing('users', ['username' => 'admin']);
+    }
+
+    public function test_approved_user_can_sign_in_after_admin_approval_and_rejected_user_cannot(): void
+    {
+        $user = User::factory()->create(['approval_status' => 'pending']);
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+
+        Auth::logout();
+        $this->post(route('login.store'), [
+            'login' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('ors.index'));
+        $this->get(route('ors.index'))->assertOk();
+
+        $user->update(['approval_status' => 'rejected']);
+        Auth::forgetGuards();
+        $this->get(route('ors.index'))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->post(route('login.store'), [
+            'login' => $user->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
+        $this->assertGuest();
+    }
+
     public function test_only_administrators_can_approve_users_and_edit_checklists(): void
     {
         $regularUser = User::factory()->create(['approval_status' => 'approved']);

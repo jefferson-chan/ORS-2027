@@ -36,7 +36,8 @@
         .error { margin-top: .25rem; color: #b91c1c; font-size: .82rem; }
         .saved-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
         .saved-actions a { display: inline-block; padding: .65rem 1rem; border-radius: 7px; background: #15803d; color: #fff; font-weight: 650; text-decoration: none; }
-        .record-actions { display: flex; gap: .5rem; white-space: nowrap; }
+        .record-actions { display: flex; flex-wrap: wrap; gap: .5rem; white-space: nowrap; }
+        .record-actions a { padding: .35rem .5rem; border-radius: 5px; background: #0f766e; color: #fff; font-size: .78rem; text-decoration: none; }
         .entry-workspace { display: flex; align-items: flex-start; justify-content: center; gap: 20px; margin: 1.25rem auto 2rem; }
         .left-control-box { position: sticky; top: 24px; flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid #d0d7de; border-top: 4px solid #00695c; border-radius: 10px; background: #fff; box-shadow: 0 4px 16px #0002; font-family: Arial, sans-serif; }
         .left-control-box h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; color: #00695c; font-size: 14px; }
@@ -154,14 +155,15 @@
     <div style="display:flex;align-items:center;gap:.75rem">
         <a class="button" href="{{ route('home') }}" style="background:#fff;color:#0f4c5c">Home</a>
         <a class="button" href="{{ route('ors.gass') }}" style="background:#fff;color:#0f4c5c">GASS Upload</a>
-        <span>Public access</span>
+        @if (auth()->user()->is_admin)
+            <a class="button" href="{{ route('admin.users.index') }}" style="background:#fff;color:#0f4c5c">Admin</a>
+        @endif
+        <span>{{ auth()->user()->name }}</span>
+        <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Log out</button></form>
     </div>
 </header>
 
 <main>
-    <div class="notice public-notice no-print" role="note">
-        Public access: ORS records and exports are visible to anyone. Encoder email is optional, supplied by the submitter, and not verified.
-    </div>
     @unless ($lookups['available'])
         <div class="notice validation no-print" role="alert">{{ $lookups['message'] }}</div>
     @endunless
@@ -225,7 +227,8 @@
             <button class="control-button" type="submit">1. Submit Data</button>
             <button class="control-button print" type="button" onclick="window.print()">Print A4 / Save as PDF</button>
             @if ($savedRecord)
-                <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'ors']) }}">Print ORS &amp; Checklist (3 ORS)</a>
+                <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'ors']) }}">Print ORS + Checklist (3 ORS)</a>
+                <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'checklist']) }}">Print Checklist A4</a>
                 <a class="control-button" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'dv']) }}">Print DV (3 copies)</a>
             @endif
             <a class="control-button" href="{{ route('ors.index') }}">Create New ORS</a>
@@ -394,7 +397,7 @@
                 @forelse ($records as $record)
                     <tr>
                         <td>{{ $record->id_no }}</td><td>{{ $record->payee }}</td><td>{{ $record->office }}</td><td>{{ $record->rc_code }}</td><td>{{ $record->particulars }}</td><td>{{ $record->pap }}</td><td>{{ $record->object_code }}</td><td class="amount">{{ number_format((float) $record->amount, 2) }}</td><td>{{ $record->activity_code }}</td><td>{{ $record->head_incharge }}</td><td>{{ $record->date_created->format('Y-m-d H:i') }}</td><td>{{ $record->head_position }}</td><td>{{ $record->budget_chief }}</td><td>{{ $record->designation }}</td><td>{{ $record->serial_no }}</td><td>{{ $record->fund_cluster }}</td><td>{{ $record->transaction_type }}</td><td>{{ $record->allotment_class }}</td><td>{{ $record->expense_class }}</td><td>{{ $record->email }}</td>
-                        <td><div class="record-actions"><a href="{{ route('ors.print', ['record' => $record, 'type' => 'ors']) }}">ORS</a><a href="{{ route('ors.print', ['record' => $record, 'type' => 'dv']) }}">DV</a></div></td>
+                        <td><div class="record-actions"><a href="{{ route('ors.print', ['record' => $record, 'type' => 'ors']) }}">ORS + Checklist</a><a href="{{ route('ors.print', ['record' => $record, 'type' => 'checklist']) }}">Checklist A4</a><a href="{{ route('ors.print', ['record' => $record, 'type' => 'dv']) }}">DV</a></div></td>
                     </tr>
                 @empty
                     <tr><td colspan="21" class="muted">No ORS records found.</td></tr>

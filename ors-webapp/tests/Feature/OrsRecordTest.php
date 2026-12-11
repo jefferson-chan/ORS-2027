@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\OrsChecklist;
 use App\Models\OrsRecord;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -19,24 +21,33 @@ class OrsRecordTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_can_open_records_page(): void
+    protected function setUp(): void
     {
-        $this->get(route('ors.index'))
-            ->assertOk()
-            ->assertSee('Encoder Email')
-            ->assertSee('ORS records and exports are visible to anyone');
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved']));
     }
 
-    public function test_guest_sees_public_portal_home_and_auth_pages_are_removed(): void
+    public function test_guest_is_redirected_to_sign_in_for_records(): void
     {
+        Auth::logout();
+
+        $this->get(route('ors.index'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_guest_sees_portal_and_account_request_pages(): void
+    {
+        Auth::logout();
+
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('ORS Template 2027')
-            ->assertSee('Public access')
-            ->assertSee('Open ORS Records');
+            ->assertSee('approved by an administrator')
+            ->assertSee('Request an account');
 
-        $this->get('/login')->assertNotFound();
-        $this->get('/register')->assertNotFound();
+        $this->get('/login')->assertOk()->assertSee('ORS Records sign in');
+        $this->get('/register')->assertOk()->assertSee('Request an ORS account');
     }
 
     public function test_public_portal_home_links_to_ors_records(): void
@@ -49,7 +60,7 @@ class OrsRecordTest extends TestCase
             ->assertSee(route('ors.index'));
     }
 
-    public function test_guest_can_view_the_entry_form_and_all_columns(): void
+    public function test_approved_user_can_view_the_entry_form_and_all_columns(): void
     {
         $this->get(route('ors.index'))
             ->assertOk()
@@ -75,9 +86,13 @@ class OrsRecordTest extends TestCase
                     'FS-AD' => ['office' => 'Accounting Division', 'subValue' => '001'],
                 ],
                 'checklist' => [
-                    ['name' => 'Payment Processing', 'docs' => ['Original invoice', 'Approved request']],
+                    ['name' => 'Payment Processing', 'docs' => ['Sheet-only invoice']],
                 ],
             ]),
+        ]);
+        OrsChecklist::create([
+            'transaction_type' => 'Payment Processing',
+            'requirements' => ['Original invoice', 'Approved request'],
         ]);
 
         $this->get(route('ors.index'))
@@ -85,8 +100,12 @@ class OrsRecordTest extends TestCase
             ->assertSee('value="FS-AD"', false)
             ->assertSee('Accounting Division')
             ->assertSee('Payment Processing')
-            ->assertSee('Original invoice');
+            ->assertSee('Original invoice')
+            ->assertDontSee('Sheet-only invoice');
 
+        $this->assertDatabaseHas('ors_checklists', [
+            'transaction_type' => 'Payment Processing',
+        ]);
         Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), 'action=lookups')
             && str_contains($request->url(), 'token=test-token'));
     }
@@ -108,7 +127,7 @@ class OrsRecordTest extends TestCase
             ->assertSee('Google Sheets lookups are temporarily unavailable.');
     }
 
-    public function test_printed_checklist_uses_sheet_requirements_and_record_receiving_id(): void
+    public function test_printed_checklist_uses_database_requirements_and_record_receiving_id(): void
     {
         $endpoint = 'https://script.google.com/macros/s/test/exec';
         config([
@@ -124,6 +143,10 @@ class OrsRecordTest extends TestCase
                     ['name' => 'Travel', 'docs' => ['Travel authority']],
                 ],
             ]),
+        ]);
+        OrsChecklist::create([
+            'transaction_type' => 'Payment Processing',
+            'requirements' => ['Original invoice', 'Approved request'],
         ]);
         $record = OrsRecord::create([
             'id_no' => 'ORS-00001',
@@ -155,6 +178,10 @@ class OrsRecordTest extends TestCase
 
     public function test_saved_records_have_printable_ors_checklist_and_dv_templates(): void
     {
+        OrsChecklist::create([
+            'transaction_type' => 'Payment',
+            'requirements' => ['Approved request'],
+        ]);
         $record = OrsRecord::create([
             'id_no' => 'ORS-00001',
             'payee' => 'Sample Payee',
@@ -192,7 +219,8 @@ class OrsRecordTest extends TestCase
             ->assertSee('Type of Document');
         $this->get(route('ors.index'))
             ->assertOk()
-            ->assertSee('ORS')
+            ->assertSee('ORS + Checklist')
+            ->assertSee('Checklist A4')
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));
     }
 
@@ -238,7 +266,7 @@ class OrsRecordTest extends TestCase
             ->assertSee('GASS-00001');
     }
 
-    public function test_guest_can_save_public_record_with_submitted_email_and_retry_safely(): void
+    public function test_approved_user_can_save_record_with_submitted_email_and_retry_safely(): void
     {
         $payload = [
             'submission_id' => (string) Str::uuid(),

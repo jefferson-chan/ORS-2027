@@ -22,6 +22,7 @@ class OrsRecordController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
+        $lookups = $this->lookups->data();
 
         $records = OrsRecord::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -43,18 +44,18 @@ class OrsRecordController extends Controller
             'savedRecord' => $request->session()->get('savedRecordId')
                 ? OrsRecord::find($request->session()->get('savedRecordId'))
                 : null,
-            'lookups' => $this->lookups->data(),
+            'lookups' => $lookups,
         ]);
     }
 
     public function print(OrsRecord $record, ?string $type = 'ors'): View
     {
-        $lookups = $this->lookups->data();
+        $this->lookups->data();
 
         return view('ors.print', [
             'record' => $record,
             'type' => $type ?: 'ors',
-            'checklistRequirements' => $this->lookups->requirementsFor($lookups, $record->transaction_type),
+            'checklistRequirements' => $this->lookups->requirementsFor($record->transaction_type),
         ]);
     }
 
@@ -66,7 +67,7 @@ class OrsRecordController extends Controller
             ->get();
         $lookups = $this->lookups->data();
         $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
-            $record->getKey() => $this->lookups->requirementsFor($lookups, $record->transaction_type),
+            $record->getKey() => $this->lookups->requirementsFor($record->transaction_type),
         ]);
 
         return view('ors.gass', [

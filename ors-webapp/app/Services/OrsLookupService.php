@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OrsChecklist;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -35,32 +36,22 @@ class OrsLookupService
             return $this->unavailable('Google Sheets lookups are temporarily unavailable. Please try again later.');
         }
 
+        $this->importMissingChecklists($data['checklist']);
+
         return [
             'available' => true,
             'message' => null,
             'rc' => $data['rc'],
-            'checklist' => $data['checklist'],
+            'checklist' => OrsChecklist::lookupOptions(),
         ];
     }
 
     /**
-     * @param  array{checklist: array<int, array{name: string, docs: array<int, string>}>}  $data
      * @return array<int, string>
      */
-    public function requirementsFor(array $data, ?string $transactionType): array
+    public function requirementsFor(?string $transactionType): array
     {
-        $transactionType = mb_strtolower(trim((string) $transactionType));
-        if ($transactionType === '') {
-            return [];
-        }
-
-        foreach ($data['checklist'] as $transaction) {
-            if (mb_strtolower($transaction['name']) === $transactionType) {
-                return $transaction['docs'];
-            }
-        }
-
-        return [];
+        return OrsChecklist::requirementsFor($transactionType);
     }
 
     /**
@@ -80,7 +71,9 @@ class OrsLookupService
             ->throw()
             ->json();
 
-        if (! is_array($payload) || ! is_array($payload['rc'] ?? null) || ! is_array($payload['checklist'] ?? null)) {
+        if (! is_array($payload)
+            || ! is_array($payload['rc'] ?? null)
+            || ! is_array($payload['checklist'] ?? null)) {
             throw new UnexpectedValueException('The Google Sheets lookup response has an invalid shape.');
         }
 
@@ -126,7 +119,40 @@ class OrsLookupService
     }
 
     /**
-     * @return array{available: false, message: string, rc: array{}, checklist: array{}}
+     * @param  array<int, array{name: string, docs: array<int, string>}>  $checklists
+     */
+    private function importMissingChecklists(array $checklists): void
+    {
+        $existing = OrsChecklist::query()
+            ->pluck('transaction_type')
+            ->mapWithKeys(static fn (string $name): array => [mb_strtolower($name) => true])
+            ->all();
+        $now = now();
+        $rows = [];
+
+        foreach ($checklists as $checklist) {
+            $key = mb_strtolower($checklist['name']);
+            if (isset($existing[$key])) {
+                continue;
+            }
+
+            $existing[$key] = true;
+            $rows[] = [
+                'transaction_type' => $checklist['name'],
+                'requirements' => json_encode($checklist['docs'], JSON_THROW_ON_ERROR),
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        if ($rows !== []) {
+            OrsChecklist::query()->insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * @return array{available: false, message: string, rc: array{}, checklist: array<int, array{name: string, docs: array<int, string>}>}
      */
     private function unavailable(string $message): array
     {
@@ -134,7 +160,7 @@ class OrsLookupService
             'available' => false,
             'message' => $message,
             'rc' => [],
-            'checklist' => [],
+            'checklist' => OrsChecklist::lookupOptions(),
         ];
     }
 }

@@ -130,7 +130,13 @@
 <body>
 <main class="container">
     <div class="account-bar">
-        <span>Public portal - no sign-in required</span>
+        @auth
+            <span>Signed in as {{ auth()->user()->name }}</span>
+            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Log out</button></form>
+        @else
+            <a href="{{ route('login') }}">Sign in</a>
+            <a href="{{ route('register') }}">Request an account</a>
+        @endauth
     </div>
 
     <div class="portal-header">
@@ -139,7 +145,7 @@
     </div>
 
     <section class="announcement-box" role="note">
-        <strong>Public access:</strong> ORS records and exports are visible to anyone. Encoder email is optional, supplied by the submitter, and not verified.
+        <strong>Approved access:</strong> ORS records and exports are available to signed-in users whose accounts have been approved by an administrator.
     </section>
 
     <section class="announcement-box">
@@ -191,6 +197,7 @@
         </a>
     </nav>
 
+    @auth
     <section class="export-section">
         <div class="export-header">
             <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
@@ -225,6 +232,9 @@
             <button type="submit" class="btn-export">Export Filtered CSV</button>
         </form>
     </section>
+    @else
+        <p>Sign in with an approved account to export ORS reports.</p>
+    @endauth
 </main>
 </body>
 </html>

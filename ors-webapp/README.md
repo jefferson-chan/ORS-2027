@@ -59,9 +59,17 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## ORS Records Webpage
 
-This app replaces the Apps Script spreadsheet write with a public webpage backed by MySQL. It creates `ors_records` for the requested fields, generates `ORS-00001`-style IDs, stamps creation time, and stores the submitter-provided email. A unique submission token prevents a retried form from creating a second record.
+The portal homepage is `/`. Users can request an account at `/register`; new accounts are stored in MySQL with a pending status and cannot sign in until an administrator approves them. Approved users can create and view `ors_records`, upload GASS records, and export reports. Passwords are hashed by Laravel. A unique submission token prevents a retried ORS form from creating a duplicate record.
 
-The public portal homepage is `/`. The database form and saved-record list are available from its **Open ORS Records** button at `/ors`; exports are available at `/ors/export`. No sign-in or registration is required. Anyone can view, export, and submit records, and the email entered on a record is not verified. Do not store information here unless it is appropriate for public access.
+The first administrator must be bootstrapped from the server command line. Register the account, then run:
+
+```sh
+php artisan ors:make-admin admin@example.org
+```
+
+Replace the example email with the registered account's email. The command approves that account and grants administrator access. The administrator can then approve/reject user requests at `/admin/users` and manage transaction types and their newline-separated requirements at `/admin/checklists`.
+
+Checklist definitions are stored in the `ors_checklists` MySQL table and populate the transaction selector and checklist preview. When the existing Google Sheets lookup is configured, its checklist entries are imported the first time they are encountered; saved database entries then take precedence so administrator edits are retained. On the ORS index, each saved record has separate **ORS + Checklist** and **Checklist A4** print controls. The combined print produces three ORS copies followed by the A4 checklist; inactive checklist types remain available for existing records.
 
 ### MySQL configuration
 
@@ -73,7 +81,7 @@ Set the remaining Laravel production variables too (`APP_KEY`, `APP_ENV=producti
 
 ### Deploy
 
-Run migrations against the configured MySQL database:
+Run migrations against the configured MySQL database after setting the production environment:
 
 ```sh
 php artisan migrate --force

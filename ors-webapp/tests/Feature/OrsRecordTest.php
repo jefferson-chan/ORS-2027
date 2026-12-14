@@ -206,11 +206,13 @@ class OrsRecordTest extends TestCase
             'submission_id' => (string) Str::uuid(),
         ]);
 
-        $this->get(route('ors.print', ['record' => $record, 'type' => 'ors']))
+        $orsPrint = $this->get(route('ors.print', ['record' => $record, 'type' => 'ors']))
             ->assertOk()
             ->assertSee('OBLIGATION REQUEST AND STATUS')
             ->assertSee('CHECKLIST OF REQUIREMENTS')
-            ->assertSee('ORS-00001');
+            ->assertSee('ORS-00001')
+            ->assertSee('data=ORS-00001', false);
+        $this->assertSame(3, substr_count($orsPrint->getContent(), 'OBLIGATION REQUEST AND STATUS'));
         $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))
             ->assertOk()
             ->assertSee('DISBURSEMENT VOUCHER')
@@ -265,7 +267,8 @@ class OrsRecordTest extends TestCase
         $this->get(route('ors.gass', ['printChecklists' => 1]))
             ->assertOk()
             ->assertSee('Receiving Control #:')
-            ->assertSee('GASS-00001');
+            ->assertSee('GASS-00001')
+            ->assertSee('data=GASS-00001', false);
     }
 
     public function test_approved_user_email_is_saved_automatically_and_retry_is_safe(): void

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\OrsChecklist;
 use App\Models\OrsRecord;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -98,6 +99,37 @@ class AccountAndChecklistTest extends TestCase
             ->assertExitCode(1);
 
         $this->assertDatabaseMissing('users', ['username' => 'admin']);
+    }
+
+    public function test_seeder_adds_the_default_travel_checklists_without_overwriting_admin_edits(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $airlineChecklist = OrsChecklist::where(
+            'transaction_type',
+            'Airline Replenishment for DepEd Personnel',
+        )->firstOrFail();
+        $this->assertContains('ORS (3 Copies)', $airlineChecklist->requirements);
+        $this->assertContains(
+            'Boarding Pass (Electronic/Physical/Certification when the boarding pass is lost)',
+            $airlineChecklist->requirements,
+        );
+
+        $trainingChecklist = OrsChecklist::where(
+            'transaction_type',
+            'Board and Lodging – Charge to Training',
+        )->firstOrFail();
+        $this->assertContains(
+            'Duly Signed Contract (1 Original Copy) – with availability of fund',
+            $trainingChecklist->requirements,
+        );
+
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $admin->update(['password' => 'custom-admin-password']);
+        $trainingChecklist->update(['requirements' => ['Admin edited item']]);
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame(['Admin edited item'], $trainingChecklist->fresh()->requirements);
+        $this->assertTrue(Hash::check('custom-admin-password', $admin->fresh()->password));
     }
 
     public function test_legacy_pending_user_can_sign_in_without_approval_and_rejected_user_cannot(): void

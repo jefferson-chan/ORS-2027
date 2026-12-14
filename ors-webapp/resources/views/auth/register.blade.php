@@ -19,7 +19,7 @@
 <body>
 <main>
     <h1>Request an ORS account</h1>
-    <p>Your account will be saved as pending. An administrator must approve it before you can sign in.</p>
+    <p>Create an account to access the ORS portal immediately. You will be signed in after registration.</p>
     @if ($errors->any())
         <div class="error" role="alert"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif

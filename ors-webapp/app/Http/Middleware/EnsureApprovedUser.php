@@ -11,14 +11,19 @@ class EnsureApprovedUser
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->approval_status !== 'approved') {
+        $user = $request->user();
+        if ($user?->approval_status === 'rejected') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()
                 ->route('login')
-                ->withErrors(['login' => 'Your account is not approved to access the ORS portal.']);
+                ->withErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
+        }
+
+        if ($user && $user->approval_status !== 'approved') {
+            $user->update(['approval_status' => 'approved']);
         }
 
         return $next($request);

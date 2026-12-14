@@ -15,7 +15,7 @@ class AccountAndChecklistTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_stores_a_pending_account_and_pending_users_cannot_sign_in(): void
+    public function test_registration_creates_an_approved_account_and_signs_in_immediately(): void
     {
         $this->post(route('register.store'), [
             'name' => 'New Encoder',
@@ -23,20 +23,14 @@ class AccountAndChecklistTest extends TestCase
             'email' => 'encoder@example.org',
             'password' => 'a-strong-password',
             'password_confirmation' => 'a-strong-password',
-        ])->assertRedirect(route('login'))
-            ->assertSessionHas('status');
+        ])->assertRedirect(route('ors.index'));
 
         $user = User::where('email', 'encoder@example.org')->firstOrFail();
-        $this->assertSame('pending', $user->approval_status);
+        $this->assertSame('approved', $user->approval_status);
         $this->assertFalse($user->is_admin);
         $this->assertTrue(Hash::check('a-strong-password', $user->password));
-
-        $this->post(route('login.store'), [
-            'login' => 'new_encoder',
-            'password' => 'a-strong-password',
-        ])->assertSessionHasErrors('login');
-
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('ors.index'))->assertOk();
     }
 
     public function test_initial_admin_can_be_bootstrapped_from_a_registered_account(): void
@@ -105,19 +99,14 @@ class AccountAndChecklistTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => 'admin']);
     }
 
-    public function test_approved_user_can_sign_in_after_admin_approval_and_rejected_user_cannot(): void
+    public function test_legacy_pending_user_can_sign_in_without_approval_and_rejected_user_cannot(): void
     {
         $user = User::factory()->create(['approval_status' => 'pending']);
-        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
-        $this->actingAs($admin)
-            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
-            ->assertRedirect(route('admin.users.index'));
-
-        Auth::logout();
         $this->post(route('login.store'), [
             'login' => $user->email,
             'password' => 'password',
         ])->assertRedirect(route('ors.index'));
+        $this->assertSame('approved', $user->fresh()->approval_status);
         $this->get(route('ors.index'))->assertOk();
 
         $user->update(['approval_status' => 'rejected']);

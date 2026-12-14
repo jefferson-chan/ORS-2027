@@ -39,18 +39,18 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if ($user->approval_status !== 'approved') {
+        if ($user->approval_status === 'rejected') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            $message = $user->approval_status === 'rejected'
-                ? 'Your account request was rejected. Contact an administrator.'
-                : 'Your account is awaiting administrator approval.';
-
             return back()
-                ->withErrors(['login' => $message])
+                ->withErrors(['login' => 'Your account request was rejected. Contact an administrator.'])
                 ->onlyInput('login');
+        }
+
+        if ($user->approval_status !== 'approved') {
+            $user->update(['approval_status' => 'approved']);
         }
 
         return redirect()->intended(route('ors.index'));
@@ -70,15 +70,16 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
-        User::create([
+        $user = User::create([
             ...$validated,
-            'approval_status' => 'pending',
+            'approval_status' => 'approved',
             'is_admin' => false,
         ]);
 
-        return redirect()
-            ->route('login')
-            ->with('status', 'Your account request was saved. You can sign in after an administrator approves it.');
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('ors.index'));
     }
 
     public function logout(Request $request): RedirectResponse

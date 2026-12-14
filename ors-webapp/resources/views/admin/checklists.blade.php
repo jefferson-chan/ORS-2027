@@ -30,7 +30,7 @@
 <main>
     <header>
         <h1>Edit ORS checklist requirements</h1>
-        <nav><a href="{{ route('admin.users.index') }}">User approvals</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
+        <nav><a href="{{ route('admin.settings.index') }}">Lookup settings</a><a href="{{ route('admin.users.index') }}">User approvals</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
     </header>
     @if (session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
     @if ($errors->any())

@@ -157,6 +157,7 @@
         <a class="button" href="{{ route('ors.gass') }}" style="background:#fff;color:#0f4c5c">GASS Upload</a>
         @if (auth()->user()->is_admin)
             <a class="button" href="{{ route('admin.users.index') }}" style="background:#fff;color:#0f4c5c">Admin</a>
+            <a class="button" href="{{ route('admin.settings.index') }}" style="background:#fff;color:#0f4c5c">Settings</a>
         @endif
         <span>{{ auth()->user()->name }}</span>
         <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Log out</button></form>
@@ -271,7 +272,15 @@
                     </tr>
                     <tr>
                         <td class="info-label">Office</td>
-                        <td class="payee-office-cell"><input id="office" name="office" class="inline-input" type="text" value="{{ old('office') }}" maxlength="255" required>@error('office')<div class="error">{{ $message }}</div>@enderror</td>
+                        <td class="payee-office-cell">
+                            <input id="office" name="office" class="inline-input" list="officeOptions" type="text" value="{{ old('office') }}" maxlength="255" required>
+                            <datalist id="officeOptions">
+                                @foreach ($lookups['offices'] as $office)
+                                    <option value="{{ $office }}"></option>
+                                @endforeach
+                            </datalist>
+                            @error('office')<div class="error">{{ $message }}</div>@enderror
+                        </td>
                     </tr>
                     <tr>
                         <td class="info-label">Address</td>
@@ -314,11 +323,27 @@
                                 </div>
                             </td>
                             <td class="col-mfo">
-                                <input class="paper-input" id="pap" name="pap" type="text" value="{{ old('pap') }}" maxlength="255" aria-label="MFO/PAP" required>
+                                <select class="paper-select" id="pap" name="pap" aria-label="MFO/PAP" required>
+                                    <option value="">Select MFO/PAP</option>
+                                    @foreach ($lookups['pap'] as $pap)
+                                        <option value="{{ $pap['code'] }}" @selected(old('pap') === $pap['code'])>{{ $pap['code'] }}{{ $pap['label'] !== '' ? ' - '.$pap['label'] : '' }}</option>
+                                    @endforeach
+                                    @if (old('pap') && !collect($lookups['pap'])->contains('code', old('pap')))
+                                        <option value="{{ old('pap') }}" selected>{{ old('pap') }}</option>
+                                    @endif
+                                </select>
                                 @error('pap')<div class="error">{{ $message }}</div>@enderror
                             </td>
                             <td class="col-uacs">
-                                <input class="paper-input" id="object_code" name="object_code" type="text" value="{{ old('object_code') }}" maxlength="100" aria-label="UACS Object Code">
+                                <select class="paper-select" id="object_code" name="object_code" aria-label="UACS Object Code">
+                                    <option value="">Select UACS</option>
+                                    @foreach ($lookups['uacs'] as $uacs)
+                                        <option value="{{ $uacs['code'] }}" @selected(old('object_code') === $uacs['code'])>{{ $uacs['code'] }}{{ $uacs['label'] !== '' ? ' - '.$uacs['label'] : '' }}</option>
+                                    @endforeach
+                                    @if (old('object_code') && !collect($lookups['uacs'])->contains('code', old('object_code')))
+                                        <option value="{{ old('object_code') }}" selected>{{ old('object_code') }}</option>
+                                    @endif
+                                </select>
                                 @error('object_code')<div class="error">{{ $message }}</div>@enderror
                             </td>
                             <td class="col-amt">

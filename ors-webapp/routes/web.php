@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\OrsChecklistController;
+use App\Http\Controllers\Admin\LookupSettingController;
 use App\Http\Controllers\Admin\UserApprovalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
@@ -40,5 +41,9 @@ Route::middleware(['auth', 'approved'])->group(function (): void {
         Route::get('/checklists', [OrsChecklistController::class, 'index'])->name('checklists.index');
         Route::post('/checklists', [OrsChecklistController::class, 'store'])->name('checklists.store');
         Route::put('/checklists/{checklist}', [OrsChecklistController::class, 'update'])->name('checklists.update');
+        Route::get('/settings', [LookupSettingController::class, 'index'])->name('settings.index');
+        Route::post('/settings', [LookupSettingController::class, 'store'])->name('settings.store');
+        Route::put('/settings/{setting}', [LookupSettingController::class, 'update'])->name('settings.update');
+        Route::delete('/settings/{setting}', [LookupSettingController::class, 'destroy'])->name('settings.destroy');
     });
 });

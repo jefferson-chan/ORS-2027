@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\OrsChecklist;
+use App\Models\LookupSetting;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -13,13 +14,16 @@ use UnexpectedValueException;
 class OrsLookupService
 {
     /**
-     * @return array{available: bool, message: ?string, rc: array<string, array{office: string, subValue: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     * @return array{available: bool, message: ?string, rc: array<string, array{office: string, subValue: string}>, offices: array<int, string>, pap: array<int, array{code: string, label: string}>, uacs: array<int, array{code: string, label: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
      */
     public function data(): array
     {
         $endpoint = trim((string) config('services.ors_lookup.endpoint'));
         if ($endpoint === '') {
-            return $this->unavailable('Google Sheets lookups are not configured. Contact the administrator.');
+            $unavailable = $this->unavailable('Google Sheets lookups are not configured. Contact the administrator.');
+            $this->mergeAdminSettings($unavailable);
+
+            return $unavailable;
         }
 
         try {
@@ -33,17 +37,25 @@ class OrsLookupService
                 'exception' => $exception::class,
             ]);
 
-            return $this->unavailable('Google Sheets lookups are temporarily unavailable. Please try again later.');
+            $unavailable = $this->unavailable('Google Sheets lookups are temporarily unavailable. Please try again later.');
+            $this->mergeAdminSettings($unavailable);
+
+            return $unavailable;
         }
 
         $this->importMissingChecklists($data['checklist']);
-
-        return [
+        $result = [
             'available' => true,
             'message' => null,
             'rc' => $data['rc'],
             'checklist' => OrsChecklist::lookupOptions(),
+            'offices' => [],
+            'pap' => [],
+            'uacs' => [],
         ];
+        $this->mergeAdminSettings($result);
+
+        return $result;
     }
 
     /**
@@ -161,6 +173,44 @@ class OrsLookupService
             'message' => $message,
             'rc' => [],
             'checklist' => OrsChecklist::lookupOptions(),
+            'offices' => [],
+            'pap' => [],
+            'uacs' => [],
         ];
+    }
+
+    /**
+     * Merge administrator-managed settings into remote sheet lookups.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function mergeAdminSettings(array &$data): void
+    {
+        $settings = LookupSetting::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('code')
+            ->get();
+
+        foreach ($settings as $setting) {
+            $code = trim($setting->code ?? '');
+            $label = trim($setting->label);
+
+            if ($setting->category === 'rc' && $code !== '') {
+                $data['rc'][$code] = [
+                    'office' => $setting->label,
+                    'subValue' => trim($setting->sub_value ?? ''),
+                ];
+            } elseif ($setting->category === 'office' && $label !== '') {
+                $data['offices'][] = $label;
+            } elseif ($setting->category === 'pap' && $code !== '') {
+                $data['pap'][] = ['code' => $code, 'label' => $label];
+            } elseif ($setting->category === 'uacs' && $code !== '') {
+                $data['uacs'][] = ['code' => $code, 'label' => $label];
+            }
+        }
+
+        $data['offices'] = array_values(array_unique($data['offices']));
+        ksort($data['rc']);
     }
 }

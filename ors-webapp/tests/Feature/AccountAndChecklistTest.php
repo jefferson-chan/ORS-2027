@@ -131,6 +131,34 @@ class AccountAndChecklistTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_only_administrators_can_manage_lookup_settings(): void
+    {
+        $regularUser = User::factory()->create(['approval_status' => 'approved']);
+        $this->actingAs($regularUser)
+            ->get(route('admin.settings.index'))
+            ->assertForbidden();
+
+        $admin = User::factory()->create([
+            'approval_status' => 'approved',
+            'is_admin' => true,
+        ]);
+        $this->actingAs($admin)
+            ->post(route('admin.settings.store'), [
+                'category' => 'pap',
+                'code' => '310200100004000',
+                'label' => 'Textbooks and other Instructional Materials',
+                'sort_order' => 1,
+            ])
+            ->assertRedirect(route('admin.settings.index'));
+
+        $this->assertDatabaseHas('lookup_settings', [
+            'category' => 'pap',
+            'code' => '310200100004000',
+            'label' => 'Textbooks and other Instructional Materials',
+            'is_active' => true,
+        ]);
+    }
+
     public function test_only_administrators_can_approve_users_and_edit_checklists(): void
     {
         $regularUser = User::factory()->create(['approval_status' => 'approved']);

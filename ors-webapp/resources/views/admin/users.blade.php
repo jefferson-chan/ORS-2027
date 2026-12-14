@@ -26,7 +26,7 @@
 <main>
     <header>
         <h1>Manage user approvals</h1>
-        <nav><a href="{{ route('admin.checklists.index') }}">Edit ORS checklists</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
+        <nav><a href="{{ route('admin.settings.index') }}">Lookup settings</a><a href="{{ route('admin.checklists.index') }}">Edit ORS checklists</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
     </header>
     @if (session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
     <p>Only approved accounts can access ORS records and exports. Administrators are managed from the command line.</p>

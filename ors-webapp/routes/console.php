@@ -68,6 +68,7 @@ Artisan::command('ors:create-admin {email : Email address for the new administra
 
     User::create([
         'name' => 'Administrator',
+        'full_name' => 'Administrator',
         'username' => 'admin',
         'email' => $email,
         'password' => $password,

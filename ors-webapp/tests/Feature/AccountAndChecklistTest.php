@@ -27,6 +27,7 @@ class AccountAndChecklistTest extends TestCase
 
         $user = User::where('email', 'encoder@example.org')->firstOrFail();
         $this->assertSame('approved', $user->approval_status);
+        $this->assertSame('New Encoder', $user->full_name);
         $this->assertFalse($user->is_admin);
         $this->assertTrue(Hash::check('a-strong-password', $user->password));
         $this->assertAuthenticatedAs($user);

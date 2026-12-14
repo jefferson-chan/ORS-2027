@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin'],
             [
                 'name' => 'Administrator',
+                'full_name' => 'Administrator',
                 'email' => 'admin@example.com',
                 'password' => Hash::make('admin26'),
                 'approval_status' => 'approved',

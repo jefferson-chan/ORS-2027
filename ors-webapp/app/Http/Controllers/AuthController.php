@@ -72,6 +72,7 @@ class AuthController extends Controller
 
         $user = User::create([
             ...$validated,
+            'full_name' => $validated['name'],
             'approval_status' => 'approved',
             'is_admin' => false,
         ]);

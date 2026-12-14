@@ -141,8 +141,8 @@
             header, .no-print, .records-card { display: none !important; }
             main { width: 100%; margin: 0; padding: 0; }
             .entry-workspace { display: block; margin: 0; }
-            .a4-sheet { width: 100%; height: 281mm; margin: 0; padding: 0; box-shadow: none; }
-            .ors-form-box { height: auto; }
+            .a4-sheet { flex: 0 0 190mm; width: 190mm; height: 281mm; min-height: 0; margin: 0; padding: 0; overflow: hidden; box-shadow: none; }
+            .ors-form-box { width: 100%; min-width: 0; min-height: 0; height: 100%; flex: 1 1 auto; overflow: hidden; }
             .paper-select { appearance: none; }
             .error { display: none !important; }
             input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
@@ -183,11 +183,6 @@
         <input type="hidden" name="submission_id" value="{{ old('submission_id', $submissionId) }}">
         <aside class="left-control-box no-print" aria-label="ORS form controls">
             <h2 id="entry-heading">Create ORS record</h2>
-            <div class="control-group">
-                <label for="email">Encoder Email (optional)</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" maxlength="255">
-                @error('email')<div class="error">{{ $message }}</div>@enderror
-            </div>
             <div class="control-group">
                 <label for="transaction_type">Type of Transaction</label>
                 <select id="transaction_type" name="transaction_type">

@@ -69,7 +69,9 @@ class OrsRecordTest extends TestCase
             ->assertSee('DepEd Logo')
             ->assertSee('STATUS OF OBLIGATION')
             ->assertSee('Allotment Class')
-            ->assertSee('Fund Cluster');
+            ->assertSee('Fund Cluster')
+            ->assertDontSee('Encoder Email (optional)')
+            ->assertSee('min-height: 0; margin: 0; padding: 0; overflow: hidden;', false);
     }
 
     public function test_google_sheet_lookups_populate_rc_and_transaction_options(): void
@@ -266,7 +268,7 @@ class OrsRecordTest extends TestCase
             ->assertSee('GASS-00001');
     }
 
-    public function test_approved_user_can_save_record_with_submitted_email_and_retry_safely(): void
+    public function test_approved_user_email_is_saved_automatically_and_retry_is_safe(): void
     {
         $payload = [
             'submission_id' => (string) Str::uuid(),
@@ -278,7 +280,7 @@ class OrsRecordTest extends TestCase
             'object_code' => '5020101000',
             'amount' => '1250.50',
             'activity_code' => 'ACT-2026-01',
-            'email' => 'encoder@example.org',
+            'email' => 'forged@example.org',
             'head_incharge' => 'Head Name',
             'head_position' => 'Director',
             'budget_chief' => 'Budget Chief',
@@ -313,7 +315,7 @@ class OrsRecordTest extends TestCase
             'transaction_type' => 'Payment',
             'allotment_class' => 'CURRENT',
             'expense_class' => 'MOOE',
-            'email' => 'encoder@example.org',
+            'email' => auth()->user()->email,
         ]);
         $this->assertDatabaseCount('ors_records', 1);
         $this->assertNotNull(OrsRecord::firstOrFail()->date_created);
@@ -358,7 +360,7 @@ class OrsRecordTest extends TestCase
         $this->assertDatabaseCount('ors_records', 0);
     }
 
-    public function test_encoder_email_is_optional_but_must_be_valid_when_provided(): void
+    public function test_record_email_uses_the_signed_in_user_even_if_a_request_email_is_submitted(): void
     {
         $payload = [
             'submission_id' => (string) Str::uuid(),
@@ -375,17 +377,13 @@ class OrsRecordTest extends TestCase
             'designation' => 'Chief Administrative Officer',
         ];
 
-        $this->from(route('ors.index'))
-            ->post(route('ors.store'), [...$payload, 'email' => 'not-an-email'])
-            ->assertSessionHasErrors('email');
-
-        $this->post(route('ors.store'), $payload)
+        $this->post(route('ors.store'), [...$payload, 'email' => 'not-an-email'])
             ->assertRedirect(route('ors.index'))
             ->assertSessionHas('success', 'Saved ORS record ORS-00001.');
 
         $this->assertDatabaseHas('ors_records', [
             'id_no' => 'ORS-00001',
-            'email' => '',
+            'email' => auth()->user()->email,
         ]);
     }
 

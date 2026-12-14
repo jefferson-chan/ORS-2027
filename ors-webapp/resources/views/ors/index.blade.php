@@ -305,6 +305,7 @@
                                         <option value="{{ $code }}" @selected(old('rc_code') === $code)>{{ $code }}</option>
                                     @endforeach
                                 </select>
+                                <div id="rcSubCode" style="margin-top: 14px; font-size: 9.5pt; text-align: center;"></div>
                                 @error('rc_code')<div class="error">{{ $message }}</div>@enderror
                             </td>
                             <td class="col-part">
@@ -432,7 +433,9 @@
     const rcLookup = @js($lookups['rc']);
     const transactionChecklist = @js($lookups['checklist']);
     const rcInput = document.getElementById('rc_code');
+    const rcSubCode = document.getElementById('rcSubCode');
     const officeInput = document.getElementById('office');
+    const headInchargeInput = document.getElementById('head_incharge');
     const transactionInput = document.getElementById('transaction_type');
     const checklistPreview = document.getElementById('checklistPreview');
     const amountInput = document.getElementById('amount');
@@ -442,13 +445,28 @@
     const expenseInput = document.getElementById('expense_class');
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
+    let autoAssignedIncharge = '';
 
     function updateOfficeFromRc() {
         const selected = rcLookup[rcInput.value];
         if (selected) {
             officeInput.value = selected.office ?? '';
+            rcSubCode.textContent = selected.subValue ?? '';
+            const incharge = selected.incharge ?? '';
+            if (incharge && (!headInchargeInput.value || headInchargeInput.value === autoAssignedIncharge)) {
+                headInchargeInput.value = incharge;
+                autoAssignedIncharge = incharge;
+            } else if (headInchargeInput.value === autoAssignedIncharge) {
+                headInchargeInput.value = '';
+                autoAssignedIncharge = '';
+            }
         } else if (rcInput.value === '') {
             officeInput.value = '';
+            rcSubCode.textContent = '';
+            if (headInchargeInput.value === autoAssignedIncharge) {
+                headInchargeInput.value = '';
+                autoAssignedIncharge = '';
+            }
         }
     }
 

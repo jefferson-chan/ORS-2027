@@ -27,7 +27,12 @@
                 <th class="col-pap">MFO/PAP</th><th class="col-uacs">UACS Object<br>Code</th><th class="col-amount">Amount</th>
             </tr></thead>
             <tbody><tr>
-                <td class="col-rc" style="text-align:center">{{ $record->rc_code }}</td>
+                <td class="col-rc" style="text-align:center">
+                    {{ $record->rc_code }}
+                    @if (filled($rcLookup[$record->rc_code]['subValue'] ?? null))
+                        <div style="margin-top:14px">{{ $rcLookup[$record->rc_code]['subValue'] }}</div>
+                    @endif
+                </td>
                 <td class="col-part">
                     <div class="particulars">{{ $record->particulars }}</div>
                     <div class="activity">Activity Code: {{ $record->activity_code }}</div>

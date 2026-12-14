@@ -27,9 +27,10 @@ class LookupSettingController extends Controller
     {
         $validated = $request->validate([
             'category' => ['required', Rule::in(['office', 'rc', 'pap', 'uacs'])],
-            'code' => ['nullable', 'string', 'max:150'],
+            'code' => [Rule::requiredIf(in_array($request->input('category'), ['office', 'rc', 'pap', 'uacs'], true)), 'nullable', 'string', 'max:150'],
             'label' => ['required', 'string', 'max:255'],
             'sub_value' => ['nullable', 'string', 'max:255'],
+            'incharge' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ]);
 
@@ -37,6 +38,7 @@ class LookupSettingController extends Controller
             ...$validated,
             'code' => trim((string) ($validated['code'] ?? '')),
             'sub_value' => trim((string) ($validated['sub_value'] ?? '')),
+            'incharge' => trim((string) ($validated['incharge'] ?? '')),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => true,
         ]);
@@ -50,6 +52,7 @@ class LookupSettingController extends Controller
             'code' => ['nullable', 'string', 'max:150'],
             'label' => ['required', 'string', 'max:255'],
             'sub_value' => ['nullable', 'string', 'max:255'],
+            'incharge' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'is_active' => ['required', 'boolean'],
         ]);
@@ -58,6 +61,7 @@ class LookupSettingController extends Controller
             ...$validated,
             'code' => trim((string) ($validated['code'] ?? '')),
             'sub_value' => trim((string) ($validated['sub_value'] ?? '')),
+            'incharge' => trim((string) ($validated['incharge'] ?? '')),
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => (bool) $validated['is_active'],
         ]);

@@ -26,24 +26,26 @@
         .data-table td { padding: 9px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
         .badge { padding: 3px 8px; border-radius: 4px; background: #ede9fe; color: #5b21b6; font: bold 12px monospace; }
         .empty { padding: 40px 20px !important; color: #6b7280; text-align: center; }
-        .cl-sheet { display: none; }
-        .cl-header { width: calc(100% - 36px); margin: 0 0 10px 36px; border-collapse: collapse; }
-        .cl-header td { padding: 2px 0; border: 0; vertical-align: top; }
-        .cl-label { width: 185px; font-weight: bold; }
+        .cl-sheet { display: none; width: 210mm; height: 297mm; margin: 20px auto 0 auto; background: #fff; padding: 18mm 18mm; box-shadow: 0 0 10px rgba(0, 0, 0, 0.15); flex-direction: column; justify-content: space-between; font-family: Arial, Calibri, sans-serif; font-size: 9.5pt; color: #000; }
+        .cl-header-table { width: 100%; border-collapse: collapse; margin-left: 36px; margin-bottom: 10px; }
+        .cl-header-table td { border: none !important; padding: 2px 0; font-size: 9.5pt; vertical-align: top; }
+        .cl-header-label { width: 185px; font-weight: bold; }
+        .cl-header-value { font-weight: normal; }
         .cl-columns { display: flex; gap: 24px; align-items: flex-start; margin-top: 4px; }
-        .cl-left { width: 58%; padding-left: 36px; }
-        .cl-right { width: 42%; padding-top: 68px; }
-        .cl-row { display: flex; gap: 8px; margin-bottom: 7px; line-height: 1.3; }
-        .cl-box { flex: 0 0 12px; height: 12px; border: 1px solid #333; }
-        .cl-title { margin-bottom: 8px; font-weight: bold; font-size: 9pt; }
-        .cl-footnote { margin: 10px 0 0 36px; font-size: 8.5pt; font-weight: bold; line-height: 1.35; }
-        .cl-qr { margin: 18px 0 10px 36px; }
-        .cl-qr img { display: block; width: 155px; height: 155px; object-fit: contain; margin-bottom: 12px; }
+        .cl-left-col { width: 58%; padding-left: 36px; }
+        .cl-right-col { width: 42%; padding-top: 68px; }
+        .cl-item-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 7px; line-height: 1.3; }
+        .cl-box { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border: 1px solid #333; font-size: 10px; font-weight: bold; flex-shrink: 0; margin-top: 2px; }
+        .cl-req-title { margin-bottom: 8px; font-weight: bold; text-transform: uppercase; font-size: 9pt; }
+        .cl-footnote { margin-top: 10px; padding-left: 36px; font-size: 8.5pt; font-weight: bold; line-height: 1.35; }
+        .cl-qr-section { padding-left: 36px; margin-top: 18px; margin-bottom: 10px; }
+        .cl-qr-img { width: 155px; height: 155px; object-fit: contain; display: block; margin-bottom: 12px; }
+        .cl-control-row { font-weight: bold; font-size: 9.5pt; }
         @media print {
             body { padding: 0; background: #fff; }
             .no-print { display: none !important; }
-            .cl-sheet { display: flex !important; width: 100%; height: 281mm; margin: 0; padding: 12mm 15mm; background: #fff; box-shadow: none; font: 9.5pt Arial, Calibri, sans-serif; color: #000; flex-direction: column; justify-content: space-between; }
-            .cl-sheet + .cl-sheet { break-before: page; page-break-before: always; }
+            .cl-sheet { display: flex !important; width: 100%; height: 281mm; margin: 0; padding: 12mm 15mm; background: #fff; box-shadow: none; page-break-before: always; break-before: page; }
+            .cl-sheet:first-of-type { page-break-before: auto; break-before: auto; }
         }
         @media (max-width: 600px) { body { padding: 8px; }.container { padding: 16px; }.summary { flex-direction: column; } }
     </style>

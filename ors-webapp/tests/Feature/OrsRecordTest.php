@@ -220,6 +220,9 @@ class OrsRecordTest extends TestCase
         $this->get(route('ors.print', ['record' => $record, 'type' => 'checklist']))
             ->assertOk()
             ->assertSee('CHECKLIST OF REQUIREMENTS')
+            ->assertSee('class="cl-header-table"', false)
+            ->assertSee('class="cl-qr-section"', false)
+            ->assertSee('.cl-sheet { width: 210mm; height: 297mm;', false)
             ->assertSee('Type of Document');
         $this->get(route('ors.index'))
             ->assertOk()

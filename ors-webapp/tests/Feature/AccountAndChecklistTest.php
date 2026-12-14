@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\OrsChecklist;
 use App\Models\OrsRecord;
 use App\Models\User;
+use App\Services\OrsLookupService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -172,6 +173,14 @@ class AccountAndChecklistTest extends TestCase
                 'sort_order' => 1,
             ])
             ->assertRedirect(route('admin.settings.index'));
+        $this->post(route('admin.settings.store'), [
+            'category' => 'office',
+            'code' => 'ADOPT',
+            'label' => 'ADOPT A SCHOOL PROGRAM COORDINATING COUNCIL',
+            'sub_value' => '02-02-3000',
+            'incharge' => 'MichelleAnnDionisio',
+            'sort_order' => 1,
+        ])->assertRedirect(route('admin.settings.index'));
 
         $this->assertDatabaseHas('lookup_settings', [
             'category' => 'pap',
@@ -179,6 +188,32 @@ class AccountAndChecklistTest extends TestCase
             'label' => 'Textbooks and other Instructional Materials',
             'is_active' => true,
         ]);
+        $this->assertDatabaseHas('lookup_settings', [
+            'category' => 'office',
+            'code' => 'ADOPT',
+            'label' => 'ADOPT A SCHOOL PROGRAM COORDINATING COUNCIL',
+            'sub_value' => '02-02-3000',
+            'incharge' => 'MichelleAnnDionisio',
+        ]);
+        $this->assertSame([
+            'office' => 'ADOPT A SCHOOL PROGRAM COORDINATING COUNCIL',
+            'subValue' => '02-02-3000',
+            'incharge' => 'MichelleAnnDionisio',
+        ], app(OrsLookupService::class)->data()['rc']['ADOPT']);
+        $this->get(route('admin.settings.index'))
+            ->assertOk()
+            ->assertSee('Office abbreviation (RCAcr)')
+            ->assertSee('Office name (RCDescription)')
+            ->assertSee('RC code (RCCode2)')
+            ->assertSee('Incharge')
+            ->assertSee('Object code')
+            ->assertSee('PAP Code');
+        $this->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('ADOPT')
+            ->assertSee('02-02-3000')
+            ->assertSee('MichelleAnnDionisio')
+            ->assertSee('id="rcSubCode"', false);
     }
 
     public function test_only_administrators_can_approve_users_and_edit_checklists(): void

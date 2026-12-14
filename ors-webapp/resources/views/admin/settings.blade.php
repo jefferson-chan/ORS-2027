@@ -39,26 +39,34 @@
         <form method="post" action="{{ route('admin.settings.store') }}">
             @csrf
             <div class="grid">
-                <div><label for="category">Category</label><select id="category" name="category" required><option value="office">Office</option><option value="rc">RC / Office mapping</option><option value="pap">MFO/PAP</option><option value="uacs">UACS Object Code</option></select></div>
-                <div><label for="code">Code (RC, PAP, or UACS)</label><input id="code" name="code" maxlength="150"></div>
-                <div><label for="label">Office name / display label</label><input id="label" name="label" maxlength="255" required></div>
-                <div><label for="sub_value">RC sub-value (optional)</label><input id="sub_value" name="sub_value" maxlength="255"></div>
+                <div><label for="category">Category</label><select id="category" name="category" required><option value="office">Office directory</option><option value="rc">Legacy RC mapping</option><option value="pap">MFO/PAP</option><option value="uacs">UACS Object Code</option></select></div>
+                <div><label id="code-label" for="code">Office abbreviation (RCAcr)</label><input id="code" name="code" maxlength="150" required></div>
+                <div><label id="value-label" for="label">Office name (RCDescription)</label><input id="label" name="label" maxlength="255" required></div>
+                <div id="sub-value-field"><label id="sub-value-label" for="sub_value">RC code (RCCode2)</label><input id="sub_value" name="sub_value" maxlength="255"></div>
+                <div id="incharge-field"><label for="incharge">Incharge</label><input id="incharge" name="incharge" maxlength="255"></div>
                 <div><label for="sort_order">Sort order</label><input id="sort_order" name="sort_order" type="number" min="0" max="9999" value="0"></div>
             </div>
             <button type="submit">Add setting</button>
         </form>
     </section>
+    <p class="muted">Office entries use Office abbreviation (RCAcr), Office name (RCDescription), RC code (RCCode2), and Incharge. UACS and MFO/PAP entries use Code || Name.</p>
 
-    @foreach (['office' => 'Offices', 'rc' => 'RC / office mappings', 'pap' => 'MFO/PAP values', 'uacs' => 'UACS object codes'] as $category => $title)
+    @foreach (['office' => 'Office directory', 'rc' => 'Legacy RC mappings', 'pap' => 'MFO/PAP values', 'uacs' => 'UACS object codes'] as $category => $title)
         <section class="card">
             <h2>{{ $title }}</h2>
             @forelse ($settings->get($category, collect()) as $setting)
                 <form method="post" action="{{ route('admin.settings.update', $setting) }}">
                     @csrf @method('PUT')
                     <div class="grid">
-                        <div><label for="code-{{ $setting->id }}">Code</label><input id="code-{{ $setting->id }}" name="code" value="{{ $setting->code }}" maxlength="150"></div>
-                        <div><label for="label-{{ $setting->id }}">Label / office name</label><input id="label-{{ $setting->id }}" name="label" value="{{ $setting->label }}" maxlength="255" required></div>
-                        <div><label for="sub-{{ $setting->id }}">Sub-value</label><input id="sub-{{ $setting->id }}" name="sub_value" value="{{ $setting->sub_value }}" maxlength="255"></div>
+                        <div><label for="code-{{ $setting->id }}">{{ in_array($category, ['office', 'rc'], true) ? 'Office abbreviation (RCAcr)' : ($category === 'pap' ? 'PAP Code' : 'Object code') }}</label><input id="code-{{ $setting->id }}" name="code" value="{{ $setting->code }}" maxlength="150"></div>
+                        <div><label for="label-{{ $setting->id }}">{{ in_array($category, ['office', 'rc'], true) ? 'Office name (RCDescription)' : ($category === 'pap' ? 'PAP Name' : 'Object Name') }}</label><input id="label-{{ $setting->id }}" name="label" value="{{ $setting->label }}" maxlength="255" required></div>
+                        @if (in_array($category, ['office', 'rc'], true))
+                            <div><label for="sub-{{ $setting->id }}">RC code (RCCode2)</label><input id="sub-{{ $setting->id }}" name="sub_value" value="{{ $setting->sub_value }}" maxlength="255"></div>
+                            <div><label for="incharge-{{ $setting->id }}">Incharge</label><input id="incharge-{{ $setting->id }}" name="incharge" value="{{ $setting->incharge }}" maxlength="255"></div>
+                        @else
+                            <input type="hidden" name="sub_value" value="">
+                            <input type="hidden" name="incharge" value="">
+                        @endif
                         <div><label for="sort-{{ $setting->id }}">Sort order</label><input id="sort-{{ $setting->id }}" name="sort_order" type="number" min="0" max="9999" value="{{ $setting->sort_order }}"></div>
                     </div>
                     <input type="hidden" name="is_active" value="0">
@@ -72,5 +80,25 @@
         </section>
     @endforeach
 </main>
+<script>
+    const category = document.getElementById('category');
+    const codeLabel = document.getElementById('code-label');
+    const valueLabel = document.getElementById('value-label');
+    const subValueLabel = document.getElementById('sub-value-label');
+    const subValueField = document.getElementById('sub-value-field');
+    const inchargeField = document.getElementById('incharge-field');
+
+    function updateSettingFields() {
+        const officeMapping = category.value === 'office' || category.value === 'rc';
+        codeLabel.textContent = officeMapping ? 'Office abbreviation (RCAcr)' : category.value === 'pap' ? 'PAP Code' : 'Object code';
+        valueLabel.textContent = officeMapping ? 'Office name (RCDescription)' : category.value === 'pap' ? 'PAP Name' : 'Object Name';
+        subValueLabel.textContent = 'RC code (RCCode2)';
+        subValueField.hidden = !officeMapping;
+        inchargeField.hidden = !officeMapping;
+    }
+
+    category.addEventListener('change', updateSettingFields);
+    updateSettingFields();
+</script>
 </body>
 </html>

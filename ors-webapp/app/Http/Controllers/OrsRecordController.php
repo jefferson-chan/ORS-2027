@@ -50,11 +50,12 @@ class OrsRecordController extends Controller
 
     public function print(OrsRecord $record, ?string $type = 'ors'): View
     {
-        $this->lookups->data();
+        $lookups = $this->lookups->data();
 
         return view('ors.print', [
             'record' => $record,
             'type' => $type ?: 'ors',
+            'rcLookup' => $lookups['rc'],
             'checklistRequirements' => $this->lookups->requirementsFor($record->transaction_type),
         ]);
     }

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\OrsChecklist;
 use App\Models\LookupSetting;
+use App\Models\OrsChecklist;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -14,7 +14,7 @@ use UnexpectedValueException;
 class OrsLookupService
 {
     /**
-     * @return array{available: bool, message: ?string, rc: array<string, array{office: string, subValue: string}>, offices: array<int, string>, pap: array<int, array{code: string, label: string}>, uacs: array<int, array{code: string, label: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     * @return array{available: bool, message: ?string, rc: array<string, array{office: string, subValue: string, incharge: string}>, offices: array<int, string>, pap: array<int, array{code: string, label: string}>, uacs: array<int, array{code: string, label: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
      */
     public function data(): array
     {
@@ -67,7 +67,7 @@ class OrsLookupService
     }
 
     /**
-     * @return array{rc: array<string, array{office: string, subValue: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     * @return array{rc: array<string, array{office: string, subValue: string, incharge: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
      */
     private function fetch(string $endpoint): array
     {
@@ -103,6 +103,7 @@ class OrsLookupService
             $rc[$code] = [
                 'office' => is_scalar($entry['office'] ?? null) ? trim((string) $entry['office']) : '',
                 'subValue' => is_scalar($entry['subValue'] ?? null) ? trim((string) $entry['subValue']) : '',
+                'incharge' => is_scalar($entry['incharge'] ?? null) ? trim((string) $entry['incharge']) : '',
             ];
         }
 
@@ -164,7 +165,7 @@ class OrsLookupService
     }
 
     /**
-     * @return array{available: false, message: string, rc: array{}, checklist: array<int, array{name: string, docs: array<int, string>}>}
+     * @return array{available: false, message: string, rc: array<string, array{office: string, subValue: string, incharge: string}>, offices: array<int, string>, pap: array<int, array{code: string, label: string}>, uacs: array<int, array{code: string, label: string}>, checklist: array<int, array{name: string, docs: array<int, string>}>}
      */
     private function unavailable(string $message): array
     {
@@ -196,11 +197,13 @@ class OrsLookupService
             $code = trim($setting->code ?? '');
             $label = trim($setting->label);
 
-            if ($setting->category === 'rc' && $code !== '') {
+            if (in_array($setting->category, ['office', 'rc'], true) && $code !== '') {
                 $data['rc'][$code] = [
-                    'office' => $setting->label,
+                    'office' => $label,
                     'subValue' => trim($setting->sub_value ?? ''),
+                    'incharge' => trim($setting->incharge ?? ''),
                 ];
+                $data['offices'][] = $label;
             } elseif ($setting->category === 'office' && $label !== '') {
                 $data['offices'][] = $label;
             } elseif ($setting->category === 'pap' && $code !== '') {

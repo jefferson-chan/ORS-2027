@@ -11,6 +11,7 @@ class LookupSetting extends Model
         'code',
         'label',
         'sub_value',
+        'incharge',
         'is_active',
         'sort_order',
     ];

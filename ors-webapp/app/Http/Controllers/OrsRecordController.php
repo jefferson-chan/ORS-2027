@@ -7,7 +7,6 @@ use App\Services\OrsLookupService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -88,14 +87,14 @@ class OrsRecordController extends Controller
             'Payee', 'RC Code', 'Office', 'Particulars', 'MFO/PAP', 'UACS Code',
             'Amount', 'Activity Code', 'Head Incharge', 'Head Position',
             'Budget Chief', 'Designation', 'Serial No', 'Fund Cluster',
-            'Transaction Type', 'Allotment Type', 'Expense Class', 'Date',
+            'Transaction Type', 'Allotment Type', 'Expense Class',
         ];
         $sample = [
             'JUAN DELA CRUZ', 'FS-GASS', '', 'Payment for GASS Subsidy',
             '310400100018000', '5021499000', '50000.00', 'ACT-2026-01',
             'DIRECTOR NAME', 'Director IV', 'BUDGET CHIEF NAME',
             'Chief Administrative Officer', '02-101101-2026-00-000000',
-            '01101101', 'Subsidy', 'CURRENT', 'MOOE', now()->format('m/d/Y'),
+            '01101101', 'Subsidy', 'CURRENT', 'MOOE',
         ];
 
         return response()->streamDownload(function () use ($headers, $sample): void {
@@ -161,7 +160,7 @@ class OrsRecordController extends Controller
                 'payee', 'rc code', 'office', 'particulars', 'mfo/pap', 'uacs code',
                 'amount', 'activity code', 'head incharge', 'head position',
                 'budget chief', 'designation', 'serial no', 'fund cluster',
-                'transaction type', 'allotment type', 'expense class', 'date',
+                'transaction type', 'allotment type', 'expense class',
             ];
             $missingHeaders = array_values(array_diff($requiredHeaders, array_keys($headerMap)));
             if ($missingHeaders !== []) {
@@ -202,7 +201,6 @@ class OrsRecordController extends Controller
                     'transaction_type' => $value('transaction type'),
                     'allotment_class' => $value('allotment type'),
                     'expense_class' => $value('expense class'),
-                    'date' => $value('date'),
                 ];
                 $validator = Validator::make($row, [
                     'payee' => ['required', 'string', 'max:255'],
@@ -222,7 +220,6 @@ class OrsRecordController extends Controller
                     'transaction_type' => ['nullable', 'string', 'max:150'],
                     'allotment_class' => ['nullable', 'string', 'max:100'],
                     'expense_class' => ['nullable', 'string', 'max:100'],
-                    'date' => ['nullable', 'date'],
                 ]);
 
                 if ($validator->fails()) {
@@ -251,11 +248,9 @@ class OrsRecordController extends Controller
 
         DB::transaction(function () use ($rows, $request): void {
             foreach ($rows as $row) {
-                $date = $row['date'];
-                unset($row['date']);
                 $record = OrsRecord::create([
                     ...$row,
-                    'date_created' => filled($date) ? Carbon::parse($date) : now(),
+                    'date_created' => now(),
                     'email' => $request->string('email')->toString(),
                     'submission_id' => (string) Str::uuid(),
                     'id_no' => $this->temporaryIdNo(),

@@ -389,8 +389,10 @@ class OrsRecordTest extends TestCase
         $this->assertStringContainsString('"Payee","RC Code","Office","Particulars"', $csv);
         $this->assertStringContainsString('"=""310400100018000"""', $csv);
         $this->assertStringContainsString('"=""01101101"""', $csv);
+        $this->assertStringNotContainsString('"Date"', $csv);
         $csv = str_replace('"FS-GASS","","Payment for GASS Subsidy"', '"FS-GASS","GASS Office","Payment for GASS Subsidy"', $csv);
 
+        $uploadStartedAt = now()->subSeconds(2);
         $this->post(route('ors.gass.import'), [
             'email' => 'encoder@example.org',
             'file' => UploadedFile::fake()->createWithContent('gass.csv', $csv),
@@ -405,6 +407,9 @@ class OrsRecordTest extends TestCase
             'fund_cluster' => '01101101',
             'email' => 'encoder@example.org',
         ]);
+        $record = OrsRecord::query()->where('id_no', 'GASS-00001')->firstOrFail();
+        $this->assertSame(now()->toDateString(), $record->date_created->toDateString());
+        $this->assertTrue($record->date_created->greaterThanOrEqualTo($uploadStartedAt));
         $this->get(route('ors.gass'))
             ->assertOk()
             ->assertSee('GASS-00001')

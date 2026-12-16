@@ -41,10 +41,11 @@
         .cl-qr-section { padding-left: 36px; margin-top: 18px; margin-bottom: 10px; }
         .cl-qr-img { width: 155px; height: 155px; object-fit: contain; display: block; margin-bottom: 12px; }
         .cl-control-row { font-weight: bold; font-size: 9.5pt; }
+        @page { size: A4 portrait; margin: 0; }
         @media print {
             body { padding: 0; background: #fff; }
             .no-print { display: none !important; }
-            .cl-sheet { display: flex !important; width: 100%; height: 281mm; margin: 0; padding: 12mm 15mm; background: #fff; box-shadow: none; page-break-before: always; break-before: page; }
+            .cl-sheet { display: flex !important; width: 210mm; height: 297mm; margin: 0; padding: 12mm 15mm; background: #fff; box-shadow: none; page-break-before: always; break-before: page; page-break-inside: avoid; break-inside: avoid; }
             .cl-sheet:first-of-type { page-break-before: auto; break-before: auto; }
         }
         @media (max-width: 600px) { body { padding: 8px; }.container { padding: 16px; }.summary { flex-direction: column; } }
@@ -57,8 +58,8 @@
         <div class="actions">
             <a class="btn btn-back" href="{{ route('ors.index') }}">Back to ORS</a>
             <a class="btn" href="{{ route('ors.gass.template') }}">Download Template (.csv)</a>
-            @if ($records->isNotEmpty())
-                <a class="btn btn-print" href="{{ route('ors.gass', ['printChecklists' => 1]) }}">Print Checklists ({{ $records->count() }})</a>
+            @if ($uploadBatchRecords->isNotEmpty())
+                <a class="btn btn-print" href="{{ route('ors.gass', ['printChecklists' => 1]) }}">Print Uploaded Batch ({{ $uploadBatchRecords->count() }})</a>
             @endif
         </div>
     </div>

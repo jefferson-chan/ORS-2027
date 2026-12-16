@@ -392,6 +392,27 @@ class OrsRecordTest extends TestCase
         $this->assertStringNotContainsString('"Date"', $csv);
         $csv = str_replace('"FS-GASS","","Payment for GASS Subsidy"', '"FS-GASS","GASS Office","Payment for GASS Subsidy"', $csv);
 
+        OrsRecord::create([
+            'id_no' => 'GASS-OLD001',
+            'payee' => 'Earlier GASS record',
+            'office' => 'GASS Office',
+            'rc_code' => 'FS-GASS',
+            'particulars' => 'Earlier transaction',
+            'pap' => '310400100018000',
+            'amount' => '500.00',
+            'activity_code' => 'ACT-GASS-OLD',
+            'head_incharge' => 'Director Name',
+            'date_created' => now(),
+            'head_position' => 'Director IV',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'serial_no' => 'GASS-OLD001',
+            'fund_cluster' => '01101101',
+            'transaction_type' => 'Subsidy',
+            'email' => auth()->user()->email,
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
         $uploadStartedAt = now()->subSeconds(2);
         $this->post(route('ors.gass.import'), [
             'file' => UploadedFile::fake()->createWithContent('gass.csv', $csv),
@@ -399,33 +420,38 @@ class OrsRecordTest extends TestCase
             ->assertSessionHas('success', 'Uploaded 1 GASS records.');
 
         $this->assertDatabaseHas('ors_records', [
-            'id_no' => 'GASS-00001',
+            'id_no' => 'GASS-00002',
             'payee' => 'JUAN DELA CRUZ',
             'pap' => '310400100018000',
             'object_code' => '5021499000',
             'fund_cluster' => '01101101',
             'email' => auth()->user()->email,
         ]);
-        $this->get(route('ors.gass', ['printChecklists' => 1]))
+        $printResponse = $this->get(route('ors.gass', ['printChecklists' => 1]))
             ->assertOk()
             ->assertSee('CHECKLIST OF REQUIREMENTS')
-            ->assertSee('GASS-00001')
+            ->assertSee('GASS-00002')
             ->assertSee('window.print')
-            ->assertDontSee('class="ors-sheet"', false);
-        $record = OrsRecord::query()->where('id_no', 'GASS-00001')->firstOrFail();
+            ->assertDontSee('class="ors-sheet"', false)
+            ->assertSee('@page { size: A4 portrait; margin: 0; }', false)
+            ->assertSee('width: 210mm; height: 297mm;', false);
+        $this->assertSame(1, substr_count($printResponse->getContent(), 'class="cl-sheet"'));
+        $this->assertStringNotContainsString('data=GASS-OLD001', $printResponse->getContent());
+        $record = OrsRecord::query()->where('id_no', 'GASS-00002')->firstOrFail();
         $this->assertSame(now()->toDateString(), $record->date_created->toDateString());
         $this->assertTrue($record->date_created->greaterThanOrEqualTo($uploadStartedAt));
         $this->get(route('ors.gass'))
             ->assertOk()
-            ->assertSee('GASS-00001')
-            ->assertSee('Print Checklists (1)')
+            ->assertSee('GASS-00002')
+            ->assertSee('GASS-OLD001')
+            ->assertSee('Print Uploaded Batch (1)')
             ->assertDontSee('Encoder email')
             ->assertDontSee('name="email"', false);
         $this->get(route('ors.gass', ['printChecklists' => 1]))
             ->assertOk()
             ->assertSee('Receiving Control #:')
-            ->assertSee('GASS-00001')
-            ->assertSee('data=GASS-00001', false);
+            ->assertSee('GASS-00002')
+            ->assertSee('data=GASS-00002', false);
     }
 
     public function test_approved_user_email_is_saved_automatically_and_retry_is_safe(): void

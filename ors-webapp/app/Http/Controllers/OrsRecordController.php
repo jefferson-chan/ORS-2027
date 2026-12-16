@@ -68,10 +68,10 @@ class OrsRecordController extends Controller
             ->where('id_no', 'like', 'GASS-%')
             ->orderByDesc('id')
             ->get();
-        $printRecordIds = $request->session()->pull('gassPrintRecordIds', []);
-        $printRecords = $request->boolean('printChecklists') && $printRecordIds !== []
-            ? $records->whereIn('id', $printRecordIds)->values()
-            : $records;
+        $uploadRecordIds = $request->session()->get('gassPrintRecordIds', []);
+        $uploadBatchRecords = is_array($uploadRecordIds)
+            ? $records->whereIn('id', $uploadRecordIds)->values()
+            : collect();
         $lookups = $this->lookups->data();
         $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
             $record->getKey() => $this->lookups->requirementsFor($record->transaction_type),
@@ -79,7 +79,8 @@ class OrsRecordController extends Controller
 
         return view('ors.gass', [
             'records' => $records,
-            'printRecords' => $printRecords,
+            'uploadBatchRecords' => $uploadBatchRecords,
+            'printRecords' => $request->boolean('printChecklists') ? $uploadBatchRecords : collect(),
             'printChecklists' => $request->boolean('printChecklists'),
             'checklistRequirements' => $checklistRequirements,
             'lookupMessage' => $lookups['available'] ? null : $lookups['message'],
@@ -271,10 +272,11 @@ class OrsRecordController extends Controller
             return $recordIds;
         });
 
+        $request->session()->put('gassPrintRecordIds', $recordIds);
+
         return redirect()
             ->route('ors.gass', ['printChecklists' => 1])
-            ->with('success', 'Uploaded '.count($rows).' GASS records.')
-            ->with('gassPrintRecordIds', $recordIds);
+            ->with('success', 'Uploaded '.count($rows).' GASS records.');
     }
 
     public function store(Request $request): RedirectResponse

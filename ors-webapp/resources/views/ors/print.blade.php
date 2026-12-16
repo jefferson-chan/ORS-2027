@@ -57,21 +57,56 @@
         .status-grid th, .status-grid td { text-align: center; vertical-align: middle; font-size: 8.5pt; padding: 3px 2px; }
         .status-grid .status-amount { height: 70px; text-align: right; }
         .page-footer { margin-top: 8px; text-align: center; font-size: 10pt; }
-        .dv-box { font-size: 9pt; }
-        .dv-box td, .dv-box th { padding: 3px 5px; }
-        .dv-top td { border-top: 0; border-bottom: 1.5px solid #000; }
-        .dv-heading { width: 75%; text-align: center; vertical-align: middle; }
-        .dv-heading div:first-child { text-decoration: underline; }
-        .dv-heading strong { display: block; margin-top: 8px; font-size: 13pt; }
-        .dv-meta { width: 25%; line-height: 1.45; }
-        .dv-meta-line { min-height: 17px; margin-bottom: 4px; border-bottom: 1px solid #000; text-align: center; }
-        .dv-mop { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-        .check-box { display: inline-block; width: 13px; height: 13px; margin-right: 3px; border: 1px solid #000; vertical-align: middle; }
-        .dv-main { flex: 1; display: flex; flex-direction: column; }
-        .dv-particulars { flex: 1; min-height: 70px; text-align: center; white-space: pre-wrap; }
-        .dv-total { border-top: 1px solid #000; border-bottom: 3px double #000; text-align: right; font-weight: bold; }
-        .dv-cert { min-height: 75px; padding: 4px 8px; }
-        .dv-signature { min-height: 55px; padding-top: 35px; text-align: center; }
+        .dv-sheet { width: 210mm; height: 297mm; margin: 20px auto 0; padding: 7mm 9mm; background: #fff; box-shadow: 0 0 10px rgba(0, 0, 0, .15); display: flex; flex-direction: column; font-family: "Times New Roman", Times, serif; font-size: 9.5pt; color: #000; }
+        .dv-appendix-label { flex-shrink: 0; margin-bottom: 4px; text-align: right; font-size: 11pt; font-style: italic; }
+        .dv-box table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .dv-box td, .dv-box th { padding: 3px 5px; border: 1px solid #000; vertical-align: top; }
+        .dv-header td { border-top: 0; border-bottom: 1.5px solid #000; }
+        .dv-title-cell { width: 75%; padding: 8px 6px; border-left: 0; text-align: center; vertical-align: middle; }
+        .dv-entity-address { font-size: 9.5pt; text-decoration: underline; }
+        .dv-entity-name { margin-top: 3px; font-size: 10pt; font-weight: bold; }
+        .dv-main-title { margin-top: 8px; font-size: 13pt; font-weight: bold; letter-spacing: .5px; }
+        .dv-meta-cell { width: 25%; padding: 4px 6px; border-right: 0; font-size: 9pt; line-height: 1.45; }
+        .dv-fund-val { min-height: 16px; margin-bottom: 3px; border-bottom: 1px solid #000; text-align: center; }
+        .dv-mop-label { width: 12%; font-size: 9pt; line-height: 1.2; vertical-align: middle; }
+        .dv-mop-options { padding: 5px 8px; font-size: 9pt; }
+        .dv-mop-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+        .dv-checkbox { display: inline-block; width: 16px; height: 14px; margin-right: 4px; border: 1px solid #000; vertical-align: middle; }
+        .dv-others-line { width: 120px; height: 14px; margin: 4px 0 0 auto; border-bottom: 1px solid #000; }
+        .dv-payee-val { padding-right: 8px; font-weight: bold; text-align: right; vertical-align: middle; }
+        .dv-submeta { padding: 2px 5px; font-size: 8.5pt; }
+        .dv-grid { flex: 1; display: flex; flex-direction: column; }
+        .dv-grid thead { flex-shrink: 0; }
+        .dv-grid tbody { flex: 1; display: flex; }
+        .dv-grid tr { display: flex; width: 100%; }
+        .dv-grid th, .dv-grid td { display: block; }
+        .dv-grid th { padding: 4px 3px; border-bottom: 1.5px solid #000; font-size: 9.5pt; font-weight: normal; text-align: center; vertical-align: middle; }
+        .dv-col-part { width: 52%; }.dv-col-rc { width: 16%; }.dv-col-mfo { width: 14%; }.dv-col-amt { width: 18%; }
+        .dv-body-row { flex: 1; }
+        .dv-body-row td { height: 100%; padding: 6px; }
+        .dv-part-wrap { display: flex; height: 100%; flex-direction: column; justify-content: space-between; }
+        .dv-part-text { white-space: pre-wrap; line-height: 1.3; text-align: center; }
+        .dv-amt-due-label { font-size: 9.5pt; font-weight: bold; text-align: center; }
+        .dv-amt-wrap { display: flex; height: 100%; flex-direction: column; justify-content: space-between; text-align: right; }
+        .dv-amt-total { padding: 2px 0; border-top: 1px solid #000; border-bottom: 3px double #000; font-weight: bold; }
+        .dv-box-a td { padding: 0; border-top: 1.5px solid #000; }
+        .dv-letter-header { display: flex; align-items: center; }
+        .dv-letter { flex-shrink: 0; width: 26px; padding: 2px 5px; border-right: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
+        .dv-cert-line { padding: 2px 6px; font-size: 9pt; }
+        .dv-sup-block { padding: 24px 10px 6px; text-align: center; }
+        .dv-sup-name { font-size: 9.5pt; font-weight: bold; }
+        .dv-sup-pos { margin-top: 4px; font-size: 8.5pt; }
+        .dv-sup-caption { margin-top: 2px; font-size: 8.5pt; }
+        .dv-acct-row td { height: 44px; }
+        .dv-cd-table td { width: 50%; padding: 0; border-top: 1.5px solid #000; }
+        .dv-check-list { padding: 4px 10px; font-size: 8.8pt; line-height: 1.45; }
+        .dv-check-item { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 3px; }
+        .dv-rect-box { flex-shrink: 0; width: 28px; height: 13px; margin-top: 1px; border: 1px solid #000; }
+        .dv-sig-grid td { padding: 3px 5px; font-size: 9pt; vertical-align: middle; }
+        .dv-sig-lbl { width: 14%; text-align: center; }
+        .dv-sig-val { width: 36%; height: 22px; text-align: center; }
+        .dv-box-e td { padding: 3px 5px; font-size: 8.8pt; }
+        .dv-footer { flex-shrink: 0; margin-top: 6px; font-size: 10pt; text-align: center; }
         .cl-sheet { width: 210mm; height: 297mm; margin: 20px auto 0 auto; background: #fff; padding: 18mm 18mm; box-shadow: 0 0 10px rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; justify-content: space-between; font-family: Arial, Calibri, sans-serif; font-size: 9.5pt; color: #000; }
         .cl-header-table { width: 100%; border-collapse: collapse; margin-left: 36px; margin-bottom: 10px; }
         .cl-header-table td { border: none !important; padding: 2px 0; font-size: 9.5pt; vertical-align: top; }
@@ -91,8 +126,10 @@
             body { padding: 0; background: #fff; }
             .no-print { display: none !important; }
             .sheet { width: 100%; height: 281mm; margin: 0; padding: 0; box-shadow: none; }
+            .dv-sheet { width: 100%; height: 281mm; margin: 0; padding: 0; box-shadow: none; }
             .cl-sheet { width: 100%; height: 281mm; margin: 0; padding: 12mm 15mm; box-shadow: none; page-break-before: always; break-before: page; }
             .sheet + .sheet { break-before: page; page-break-before: always; }
+            .dv-sheet + .dv-sheet { break-before: page; page-break-before: always; }
             .print-type-checklist .cl-sheet { break-before: auto; page-break-before: auto; }
         }
     </style>

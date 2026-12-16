@@ -146,7 +146,6 @@
             .a4-sheet { flex: 0 0 190mm; width: 190mm; height: 281mm; min-height: 0; margin: 0; padding: 0; overflow: hidden; box-shadow: none; }
             .ors-form-box { width: 100%; min-width: 0; min-height: 0; height: 100%; flex: 1 1 auto; overflow: hidden; }
             .paper-select { appearance: none; }
-            .head-incharge-input { visibility: hidden; }
             .error { display: none !important; }
             input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
         }
@@ -202,6 +201,11 @@
             <div class="control-group">
                 <label>Checklist requirements</label>
                 <div id="checklistPreview" class="lookup-preview" aria-live="polite">Select a transaction type to view requirements.</div>
+            </div>
+            <div class="control-group">
+                <label for="head_incharge">Head/In-Charge</label>
+                <input id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required>
+                @error('head_incharge')<div class="error">{{ $message }}</div>@enderror
             </div>
             <div class="control-row">
                 <div class="control-group">
@@ -365,7 +369,7 @@
                         <td>
                             <div class="sig-block">
                                 <div class="sig-row"><span class="sig-label">Signature</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
-                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input class="head-incharge-input" id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
+                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
                                 <div class="sig-row"><span class="sig-label">Position</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_position" name="head_position" type="text" value="{{ old('head_position') }}" maxlength="255" required></div></div>
                                 <div class="sig-subtext">Head, Requesting Office/Authorized Representative</div>
                             </div>

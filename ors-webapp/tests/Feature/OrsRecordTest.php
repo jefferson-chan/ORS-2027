@@ -218,10 +218,16 @@ class OrsRecordTest extends TestCase
             ->assertSee('Allotment available and obligated for the purpose/adjustment necessary as indicated above')
             ->assertSee('data=ORS-00001', false);
         $this->assertSame(3, substr_count($orsPrint->getContent(), 'OBLIGATION REQUEST AND STATUS'));
-        $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))
+        $dvPrint = $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))
             ->assertOk()
             ->assertSee('DISBURSEMENT VOUCHER')
-            ->assertSee('Appendix 32');
+            ->assertSee('Appendix 32')
+            ->assertSee('class="dv-sheet"', false)
+            ->assertSee('Mode of<br>Payment', false)
+            ->assertSee('Amount Due')
+            ->assertSee('1,250.50')
+            ->assertSee('Head, Accounting Unit/Authorized Representative');
+        $this->assertSame(3, substr_count($dvPrint->getContent(), 'class="dv-sheet"'));
         $this->get(route('ors.print', ['record' => $record, 'type' => 'checklist']))
             ->assertOk()
             ->assertSee('CHECKLIST OF REQUIREMENTS')
@@ -231,6 +237,8 @@ class OrsRecordTest extends TestCase
             ->assertSee('Type of Document');
         $this->get(route('ors.index'))
             ->assertOk()
+            ->assertSee('<label for="head_incharge">Head/In-Charge</label>', false)
+            ->assertSee('<div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"></div></div>', false)
             ->assertSee('ORS + Checklist')
             ->assertSee('Checklist A4')
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));

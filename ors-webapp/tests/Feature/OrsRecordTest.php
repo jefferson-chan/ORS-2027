@@ -213,9 +213,9 @@ class OrsRecordTest extends TestCase
             ->assertSee('ORS-00001')
             ->assertSee('Activity Code: ACT-2026-01')
             ->assertSee('Charges to appropriation/allotment are necessary, lawful and under my direct supervision; and supporting documents valid, proper and legal')
-            ->assertDontSee('Head Name')
+            ->assertSee('Head Name')
             ->assertDontSee('Date :')
-            ->assertDontSee('Allotment available and obligated for the purpose/adjustment necessary as indicated above')
+            ->assertSee('Allotment available and obligated for the purpose/adjustment necessary as indicated above')
             ->assertSee('data=ORS-00001', false);
         $this->assertSame(3, substr_count($orsPrint->getContent(), 'OBLIGATION REQUEST AND STATUS'));
         $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))

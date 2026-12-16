@@ -67,11 +67,11 @@
         .title-sub { margin-top: 4px; font-size: 10pt; }
         .title-entity { margin-top: 6px; font-size: 10pt; font-weight: bold; }
         .serial-cell { width: 34%; padding: 6px 10px; border-right: 0 !important; vertical-align: middle !important; }
-        .serial-row { display: flex; align-items: flex-end; gap: 4px; margin-bottom: 6px; font-size: 9pt; }
+        .serial-row { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; margin-bottom: 6px; font-size: 9pt; }
         .serial-row:last-child { margin-bottom: 0; }
         .serial-label { flex: 0 0 78px; }
-        .serial-line { flex: 1; min-width: 0; min-height: 16px; border-bottom: 1px solid #000; }
-        .serial-line input { width: 100%; min-height: 14px; padding: 0 2px; border: 0; outline: 0; background: transparent; color: #000; font: 9pt "Times New Roman", Times, serif; }
+        .serial-line { flex: 1; min-width: 0; min-height: 16px; overflow: hidden; border-bottom: 1px solid #000; white-space: nowrap; }
+        .serial-line input { width: 100%; min-height: 14px; padding: 0 2px; border: 0; outline: 0; background: transparent; color: #000; font: 9pt "Times New Roman", Times, serif; white-space: nowrap; }
         .info-table { flex: 0 0 auto; }
         .info-label { width: 16%; text-align: center; vertical-align: middle !important; }
         .payee-office-cell { padding: 3px 6px !important; }
@@ -223,7 +223,11 @@
             </div>
             <hr class="control-divider">
             <button class="control-button" type="submit">1. Submit Data</button>
-            <button class="control-button print" type="button" onclick="window.print()">Print A4 / Save as PDF</button>
+            @if ($savedRecord)
+                <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'single-ors']) }}">Print A4 / Save as PDF</a>
+            @else
+                <button class="control-button print" type="button" onclick="window.print()">Print A4 / Save as PDF</button>
+            @endif
             @if ($savedRecord)
                 <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'ors']) }}">Print ORS + Checklist (3 ORS)</a>
                 <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'checklist']) }}">Print Checklist A4</a>

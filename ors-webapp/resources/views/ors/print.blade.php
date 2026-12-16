@@ -22,9 +22,10 @@
         .form-title strong { display: block; font-size: 12pt; letter-spacing: .3px; }
         .form-title span { display: block; margin-top: 4px; font-size: 10pt; }
         .serial { width: 34%; border-right: 0; padding: 6px 10px; font-size: 9pt; }
-        .serial div { display: flex; gap: 6px; margin-bottom: 6px; }
+        .serial div { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-bottom: 6px; }
         .serial div:last-child { margin-bottom: 0; }
         .serial b { min-width: 78px; font-weight: normal; }
+        .serial span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
         .info-label { width: 16%; text-align: center; vertical-align: middle; }
         .info-value { padding: 4px 6px; }
         .ors-grid { flex: 1; display: flex; flex-direction: column; }
@@ -143,7 +144,9 @@
     @endif
 </div>
 
-@if ($type === 'dv')
+@if ($type === 'single-ors')
+    @include('ors._ors-sheet', ['record' => $record])
+@elseif ($type === 'dv')
     @for ($copy = 0; $copy < 3; $copy++)
         @include('ors._dv-sheet', ['record' => $record])
     @endfor

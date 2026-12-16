@@ -21,7 +21,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'approved'])->group(function (): void {
     Route::get('/ors', [OrsRecordController::class, 'index'])->name('ors.index');
     Route::get('/ors/{record}/print/{type?}', [OrsRecordController::class, 'print'])
-        ->where('type', 'ors|dv|checklist')
+        ->where('type', 'ors|single-ors|dv|checklist')
         ->name('ors.print');
     Route::post('/ors', [OrsRecordController::class, 'store'])
         ->middleware('throttle:10,1')

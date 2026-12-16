@@ -218,6 +218,12 @@ class OrsRecordTest extends TestCase
             ->assertSee('Allotment available and obligated for the purpose/adjustment necessary as indicated above')
             ->assertSee('data=ORS-00001', false);
         $this->assertSame(3, substr_count($orsPrint->getContent(), 'OBLIGATION REQUEST AND STATUS'));
+        $singleOrsPrint = $this->get(route('ors.print', ['record' => $record, 'type' => 'single-ors']))
+            ->assertOk()
+            ->assertSee('Sample Payee')
+            ->assertSee('Activity Code: ACT-2026-01')
+            ->assertSee('Head Name');
+        $this->assertSame(1, substr_count($singleOrsPrint->getContent(), 'OBLIGATION REQUEST AND STATUS'));
         $dvPrint = $this->get(route('ors.print', ['record' => $record, 'type' => 'dv']))
             ->assertOk()
             ->assertSee('DISBURSEMENT VOUCHER')
@@ -235,10 +241,12 @@ class OrsRecordTest extends TestCase
             ->assertSee('class="cl-qr-section"', false)
             ->assertSee('.cl-sheet { width: 210mm; height: 297mm;', false)
             ->assertSee('Type of Document');
-        $this->get(route('ors.index'))
+        $this->withSession(['savedRecordId' => $record->getKey()])
+            ->get(route('ors.index'))
             ->assertOk()
             ->assertSee('<div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_incharge" name="head_incharge" type="text" value="" maxlength="255" required></div></div>', false)
             ->assertDontSee('<label for="head_incharge">Head/In-Charge</label>', false)
+            ->assertSee(route('ors.print', ['record' => $record, 'type' => 'single-ors']))
             ->assertSee('ORS + Checklist')
             ->assertSee('Checklist A4')
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));

@@ -74,6 +74,47 @@ class OrsRecordTest extends TestCase
             ->assertSee('min-height: 0; margin: 0; padding: 0; overflow: hidden;', false);
     }
 
+    public function test_records_list_only_shows_records_encoded_by_the_logged_in_user(): void
+    {
+        $attributes = [
+            'office' => 'Sample Office',
+            'rc_code' => 'FS-AD',
+            'particulars' => 'Sample particulars',
+            'pap' => '310400100001000',
+            'object_code' => '5020101000',
+            'amount' => '100.00',
+            'activity_code' => 'ACT-2026-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => now(),
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'serial_no' => 'SERIAL-001',
+            'fund_cluster' => '01101101',
+            'transaction_type' => 'Payment',
+            'submission_id' => (string) Str::uuid(),
+        ];
+
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-OWN001',
+            'payee' => 'Logged In User Record',
+            'email' => auth()->user()->email,
+        ]);
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-OTHER1',
+            'payee' => 'Other User Record',
+            'email' => 'other-user@example.org',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
+        $this->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('Logged In User Record')
+            ->assertDontSee('Other User Record');
+    }
+
     public function test_google_sheet_lookups_populate_rc_and_transaction_options(): void
     {
         $endpoint = 'https://script.google.com/macros/s/test/exec';
@@ -202,7 +243,7 @@ class OrsRecordTest extends TestCase
             'serial_no' => 'SERIAL-001',
             'fund_cluster' => '01101101',
             'transaction_type' => 'Payment',
-            'email' => 'encoder@example.org',
+            'email' => auth()->user()->email,
             'submission_id' => (string) Str::uuid(),
         ]);
 

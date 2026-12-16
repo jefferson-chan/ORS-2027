@@ -25,6 +25,7 @@ class OrsRecordController extends Controller
         $lookups = $this->lookups->data();
 
         $records = OrsRecord::query()
+            ->where('email', $request->user()->email)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('id_no', 'like', "%{$search}%")
@@ -42,7 +43,9 @@ class OrsRecordController extends Controller
             'search' => $search,
             'submissionId' => (string) Str::uuid(),
             'savedRecord' => $request->session()->get('savedRecordId')
-                ? OrsRecord::find($request->session()->get('savedRecordId'))
+                ? OrsRecord::query()
+                    ->where('email', $request->user()->email)
+                    ->find($request->session()->get('savedRecordId'))
                 : null,
             'lookups' => $lookups,
         ]);

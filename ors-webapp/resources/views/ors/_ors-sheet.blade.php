@@ -11,6 +11,7 @@
                 </td>
                 <td class="serial">
                     <div><b>Serial No. :</b><span>{{ $record->serial_no ?: $record->id_no }}</span></div>
+                    <div><b>Date :</b><span></span></div>
                     <div><b>Fund Cluster :</b><span>{{ $record->fund_cluster }}</span></div>
                 </td>
             </tr>
@@ -55,7 +56,7 @@
             <tr>
                 <td><div class="signatures">
                     <div class="signature-row"><span>Signature :</span><span class="signature-line"></span></div>
-                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line">{{ $record->head_incharge }}</span></div>
+                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line"></span></div>
                     <div class="signature-row"><span>Position :</span><span class="signature-line">{{ $record->head_position }}</span></div>
                     <div class="signature-caption">Head, Requesting Office/Authorized Representative</div>
                 </div></td>

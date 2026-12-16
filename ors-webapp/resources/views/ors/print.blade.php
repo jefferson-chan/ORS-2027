@@ -43,6 +43,8 @@
         .amount-column { display: flex; height: 100%; flex-direction: column; justify-content: space-between; text-align: right; }
         .amount-total { font-weight: bold; }
         .certificates td { width: 50%; padding: 0; }
+        .certificates tr:first-child td { border-bottom: 0; }
+        .certificates tr:nth-child(2) td { border-top: 0; }
         .cert-heading { display: flex; min-height: 58px; }
         .letter { flex: 0 0 34px; padding: 2px 5px; border-right: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
         .cert-text { padding: 4px 8px; font-size: 8.8pt; line-height: 1.3; text-align: justify; }

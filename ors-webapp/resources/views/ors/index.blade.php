@@ -98,6 +98,8 @@
         .total-value-bottom { text-align: right; font-size: 9.5pt; font-weight: bold; }
         .cert-table { flex: 0 0 auto; }
         .cert-table td { width: 50%; padding: 0; border-top: 1.5px solid #000; vertical-align: top; }
+        .cert-table tr:first-child td { border-bottom: 0; }
+        .cert-table tr:nth-child(2) td { border-top: 0; }
         .cert-header { display: flex; min-height: 58px; align-items: flex-start; }
         .box-letter { flex: 0 0 34px; padding: 2px 5px; border-right: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
         .cert-text { padding: 4px 8px; font-size: 8.8pt; line-height: 1.3; text-align: justify; }
@@ -144,6 +146,7 @@
             .a4-sheet { flex: 0 0 190mm; width: 190mm; height: 281mm; min-height: 0; margin: 0; padding: 0; overflow: hidden; box-shadow: none; }
             .ors-form-box { width: 100%; min-width: 0; min-height: 0; height: 100%; flex: 1 1 auto; overflow: hidden; }
             .paper-select { appearance: none; }
+            .head-incharge-input { visibility: hidden; }
             .error { display: none !important; }
             input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
         }
@@ -251,6 +254,7 @@
                                 <span class="serial-label">Serial No. :</span>
                                 <div class="serial-line"><input id="serial_no" name="serial_no" type="text" value="{{ old('serial_no') }}" maxlength="100">@error('serial_no')<div class="error">{{ $message }}</div>@enderror</div>
                             </div>
+                            <div class="serial-row"><span class="serial-label">Date :</span><div class="serial-line"></div></div>
                             <div class="serial-row">
                                 <span class="serial-label">Fund Cluster :</span>
                                 <div class="serial-line"><input id="fund_cluster" name="fund_cluster" type="text" value="{{ old('fund_cluster') }}" maxlength="100">@error('fund_cluster')<div class="error">{{ $message }}</div>@enderror</div>
@@ -361,7 +365,7 @@
                         <td>
                             <div class="sig-block">
                                 <div class="sig-row"><span class="sig-label">Signature</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
-                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
+                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input class="head-incharge-input" id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
                                 <div class="sig-row"><span class="sig-label">Position</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_position" name="head_position" type="text" value="{{ old('head_position') }}" maxlength="255" required></div></div>
                                 <div class="sig-subtext">Head, Requesting Office/Authorized Representative</div>
                             </div>

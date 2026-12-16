@@ -22,9 +22,10 @@
         .form-title strong { display: block; font-size: 12pt; letter-spacing: .3px; }
         .form-title span { display: block; margin-top: 4px; font-size: 10pt; }
         .serial { width: 34%; border-right: 0; padding: 6px 10px; font-size: 9pt; }
-        .serial div { display: flex; gap: 6px; margin-bottom: 6px; }
+        .serial div { display: flex; flex-wrap: nowrap; gap: 6px; margin-bottom: 6px; }
         .serial div:last-child { margin-bottom: 0; }
         .serial b { min-width: 78px; font-weight: normal; }
+        .serial span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
         .info-label { width: 16%; text-align: center; vertical-align: middle; }
         .info-value { padding: 4px 6px; }
         .ors-grid { flex: 1; display: flex; flex-direction: column; }
@@ -32,12 +33,13 @@
         .ors-grid tbody { display: flex; flex: 1; }
         .ors-grid tr { display: flex; width: 100%; }
         .ors-grid th, .ors-grid td { display: block; }
+        .ors-grid tbody .col-part { display: flex; flex-direction: column; }
         .ors-grid th { text-align: center; vertical-align: middle; font-weight: normal; border-bottom: 1.5px solid #000; }
         .col-rc { width: 16%; }.col-part { width: 39%; }.col-pap { width: 14%; }.col-uacs { width: 13%; }.col-amount { width: 18%; }
         .ors-grid tbody td { min-height: 100%; padding: 8px 5px 4px; }
         .particulars { white-space: pre-wrap; line-height: 1.25; }
         .activity { margin-top: 18px; font-size: 9pt; }
-        .total-label { margin-top: 10px; text-align: right; font-weight: bold; }
+        .total-label { margin-top: auto; text-align: right; font-weight: bold; }
         .amount-column { display: flex; height: 100%; flex-direction: column; justify-content: space-between; text-align: right; }
         .amount-total { font-weight: bold; }
         .certificates td { width: 50%; padding: 0; }

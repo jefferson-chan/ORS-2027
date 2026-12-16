@@ -11,7 +11,6 @@
                 </td>
                 <td class="serial">
                     <div><b>Serial No. :</b><span>{{ $record->serial_no ?: $record->id_no }}</span></div>
-                    <div><b>Date :</b><span>{{ $record->date_created?->format('m/d/Y') }}</span></div>
                     <div><b>Fund Cluster :</b><span>{{ $record->fund_cluster }}</span></div>
                 </td>
             </tr>
@@ -49,22 +48,20 @@
         <table class="certificates">
             <tr>
                 <td><div class="cert-heading"><span class="letter">A.</span><span class="cert-text"><b>Certified:</b> Charges to appropriation/allotment are necessary, lawful and under my direct supervision; and supporting documents valid, proper and legal</span></div></td>
-                <td><div class="cert-heading"><span class="letter">B.</span><span class="cert-text"><b>Certified:</b> Allotment available and obligated for the purpose/adjustment necessary as indicated above</span></div></td>
+                <td><div class="cert-heading"><span class="letter">B.</span></div></td>
             </tr>
             <tr>
                 <td><div class="signatures">
                     <div class="signature-row"><span>Signature :</span><span class="signature-line"></span></div>
-                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line">{{ $record->head_incharge }}</span></div>
+                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line"></span></div>
                     <div class="signature-row"><span>Position :</span><span class="signature-line">{{ $record->head_position }}</span></div>
                     <div class="signature-caption">Head, Requesting Office/Authorized Representative</div>
-                    <div class="signature-row"><span>Date :</span><span class="signature-line">{{ $record->date_created?->format('m/d/Y') }}</span></div>
                 </div></td>
                 <td><div class="signatures">
                     <div class="signature-row"><span>Signature :</span><span class="signature-line"></span></div>
                     <div class="signature-row"><span>Printed Name :</span><span class="signature-line">{{ $record->budget_chief }}</span></div>
                     <div class="signature-row"><span>Position :</span><span class="signature-line">{{ $record->designation }}</span></div>
                     <div class="signature-caption">Head, Budget Division/Unit/Authorized Representative</div>
-                    <div class="signature-row"><span>Date :</span><span class="signature-line">{{ $record->date_created?->format('m/d/Y') }}</span></div>
                 </div></td>
             </tr>
         </table>

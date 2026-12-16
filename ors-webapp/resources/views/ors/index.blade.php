@@ -67,11 +67,11 @@
         .title-sub { margin-top: 4px; font-size: 10pt; }
         .title-entity { margin-top: 6px; font-size: 10pt; font-weight: bold; }
         .serial-cell { width: 34%; padding: 6px 10px; border-right: 0 !important; vertical-align: middle !important; }
-        .serial-row { display: flex; align-items: flex-end; gap: 4px; margin-bottom: 6px; font-size: 9pt; }
+        .serial-row { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; margin-bottom: 6px; font-size: 9pt; }
         .serial-row:last-child { margin-bottom: 0; }
         .serial-label { flex: 0 0 78px; }
-        .serial-line { flex: 1; min-width: 0; min-height: 16px; border-bottom: 1px solid #000; }
-        .serial-line input { width: 100%; min-height: 14px; padding: 0 2px; border: 0; outline: 0; background: transparent; color: #000; font: 9pt "Times New Roman", Times, serif; }
+        .serial-line { flex: 1; min-width: 0; min-height: 16px; overflow: hidden; border-bottom: 1px solid #000; white-space: nowrap; }
+        .serial-line input { width: 100%; min-height: 14px; padding: 0 2px; border: 0; outline: 0; background: transparent; color: #000; font: 9pt "Times New Roman", Times, serif; white-space: nowrap; }
         .info-table { flex: 0 0 auto; }
         .info-label { width: 16%; text-align: center; vertical-align: middle !important; }
         .payee-office-cell { padding: 3px 6px !important; }
@@ -144,6 +144,7 @@
             .a4-sheet { flex: 0 0 190mm; width: 190mm; height: 281mm; min-height: 0; margin: 0; padding: 0; overflow: hidden; box-shadow: none; }
             .ors-form-box { width: 100%; min-width: 0; min-height: 0; height: 100%; flex: 1 1 auto; overflow: hidden; }
             .paper-select { appearance: none; }
+            .head-incharge-input { visibility: hidden; }
             .error { display: none !important; }
             input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
         }
@@ -251,7 +252,6 @@
                                 <span class="serial-label">Serial No. :</span>
                                 <div class="serial-line"><input id="serial_no" name="serial_no" type="text" value="{{ old('serial_no') }}" maxlength="100">@error('serial_no')<div class="error">{{ $message }}</div>@enderror</div>
                             </div>
-                            <div class="serial-row"><span class="serial-label">Date :</span><div class="serial-line">{{ now()->format('m/d/Y') }}</div></div>
                             <div class="serial-row">
                                 <span class="serial-label">Fund Cluster :</span>
                                 <div class="serial-line"><input id="fund_cluster" name="fund_cluster" type="text" value="{{ old('fund_cluster') }}" maxlength="100">@error('fund_cluster')<div class="error">{{ $message }}</div>@enderror</div>
@@ -356,16 +356,15 @@
                 <table class="cert-table">
                     <tr>
                         <td><div class="cert-header"><div class="box-letter">A.</div><div class="cert-text"><b>Certified:</b> Charges to appropriation/allotment are necessary, lawful and under my direct supervision; and supporting documents valid, proper and legal</div></div></td>
-                        <td><div class="cert-header"><div class="box-letter">B.</div><div class="cert-text"><b>Certified:</b> Allotment available and obligated for the purpose/adjustment necessary as indicated above</div></div></td>
+                        <td><div class="cert-header"><div class="box-letter">B.</div></div></td>
                     </tr>
                     <tr>
                         <td>
                             <div class="sig-block">
                                 <div class="sig-row"><span class="sig-label">Signature</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
-                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
+                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input class="head-incharge-input" id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
                                 <div class="sig-row"><span class="sig-label">Position</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_position" name="head_position" type="text" value="{{ old('head_position') }}" maxlength="255" required></div></div>
                                 <div class="sig-subtext">Head, Requesting Office/Authorized Representative</div>
-                                <div class="sig-row"><span class="sig-label">Date</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
                             </div>
                         </td>
                         <td>
@@ -374,7 +373,6 @@
                                 <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="budget_chief" name="budget_chief" type="text" value="{{ old('budget_chief') }}" maxlength="255" required></div></div>
                                 <div class="sig-row"><span class="sig-label">Position</span><span class="sig-colon">:</span><div class="sig-line"><input id="designation" name="designation" type="text" value="{{ old('designation') }}" maxlength="255" required></div></div>
                                 <div class="sig-subtext">Head, Budget Division/Unit/Authorized Representative</div>
-                                <div class="sig-row"><span class="sig-label">Date</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
                             </div>
                         </td>
                     </tr>

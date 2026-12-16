@@ -213,7 +213,7 @@ class OrsRecordTest extends TestCase
             ->assertSee('ORS-00001')
             ->assertSee('Activity Code: ACT-2026-01')
             ->assertSee('Charges to appropriation/allotment are necessary, lawful and under my direct supervision; and supporting documents valid, proper and legal')
-            ->assertDontSee('Head Name')
+            ->assertSee('Head Name')
             ->assertSee('Date :</b><span></span>', false)
             ->assertSee('Allotment available and obligated for the purpose/adjustment necessary as indicated above')
             ->assertSee('data=ORS-00001', false);
@@ -237,8 +237,8 @@ class OrsRecordTest extends TestCase
             ->assertSee('Type of Document');
         $this->get(route('ors.index'))
             ->assertOk()
-            ->assertSee('<label for="head_incharge">Head/In-Charge</label>', false)
-            ->assertSee('<div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"></div></div>', false)
+            ->assertSee('<div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_incharge" name="head_incharge" type="text" value="" maxlength="255" required></div></div>', false)
+            ->assertDontSee('<label for="head_incharge">Head/In-Charge</label>', false)
             ->assertSee('ORS + Checklist')
             ->assertSee('Checklist A4')
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));

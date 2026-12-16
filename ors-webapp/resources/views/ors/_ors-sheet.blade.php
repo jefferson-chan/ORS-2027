@@ -56,7 +56,7 @@
             <tr>
                 <td><div class="signatures">
                     <div class="signature-row"><span>Signature :</span><span class="signature-line"></span></div>
-                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line"></span></div>
+                    <div class="signature-row"><span>Printed Name :</span><span class="signature-line">{{ $record->head_incharge }}</span></div>
                     <div class="signature-row"><span>Position :</span><span class="signature-line">{{ $record->head_position }}</span></div>
                     <div class="signature-caption">Head, Requesting Office/Authorized Representative</div>
                 </div></td>

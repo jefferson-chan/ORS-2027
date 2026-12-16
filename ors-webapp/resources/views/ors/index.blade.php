@@ -202,11 +202,6 @@
                 <label>Checklist requirements</label>
                 <div id="checklistPreview" class="lookup-preview" aria-live="polite">Select a transaction type to view requirements.</div>
             </div>
-            <div class="control-group">
-                <label for="head_incharge">Head/In-Charge</label>
-                <input id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required>
-                @error('head_incharge')<div class="error">{{ $message }}</div>@enderror
-            </div>
             <div class="control-row">
                 <div class="control-group">
                     <label for="allotment_class">Allotment Type</label>
@@ -369,7 +364,7 @@
                         <td>
                             <div class="sig-block">
                                 <div class="sig-row"><span class="sig-label">Signature</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
-                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"></div></div>
+                                <div class="sig-row"><span class="sig-label">Printed Name</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_incharge" name="head_incharge" type="text" value="{{ old('head_incharge') }}" maxlength="255" required></div></div>
                                 <div class="sig-row"><span class="sig-label">Position</span><span class="sig-colon">:</span><div class="sig-line"><input id="head_position" name="head_position" type="text" value="{{ old('head_position') }}" maxlength="255" required></div></div>
                                 <div class="sig-subtext">Head, Requesting Office/Authorized Representative</div>
                             </div>
@@ -440,7 +435,6 @@
     const rcInput = document.getElementById('rc_code');
     const rcSubCode = document.getElementById('rcSubCode');
     const officeInput = document.getElementById('office');
-    const headInchargeInput = document.getElementById('head_incharge');
     const transactionInput = document.getElementById('transaction_type');
     const checklistPreview = document.getElementById('checklistPreview');
     const amountInput = document.getElementById('amount');
@@ -450,28 +444,14 @@
     const expenseInput = document.getElementById('expense_class');
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
-    let autoAssignedIncharge = '';
-
     function updateOfficeFromRc() {
         const selected = rcLookup[rcInput.value];
         if (selected) {
             officeInput.value = selected.office ?? '';
             rcSubCode.textContent = selected.subValue ?? '';
-            const incharge = selected.incharge ?? '';
-            if (incharge && (!headInchargeInput.value || headInchargeInput.value === autoAssignedIncharge)) {
-                headInchargeInput.value = incharge;
-                autoAssignedIncharge = incharge;
-            } else if (headInchargeInput.value === autoAssignedIncharge) {
-                headInchargeInput.value = '';
-                autoAssignedIncharge = '';
-            }
         } else if (rcInput.value === '') {
             officeInput.value = '';
             rcSubCode.textContent = '';
-            if (headInchargeInput.value === autoAssignedIncharge) {
-                headInchargeInput.value = '';
-                autoAssignedIncharge = '';
-            }
         }
     }
 

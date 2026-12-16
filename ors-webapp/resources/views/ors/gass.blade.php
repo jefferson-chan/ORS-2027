@@ -65,7 +65,6 @@
     </div>
 
     @if (session('success'))<div class="notice success" role="status">{{ session('success') }}</div>@endif
-    @if ($lookupMessage)<div class="notice error" role="alert">{{ $lookupMessage }}</div>@endif
     @if ($errors->any())
         <div class="notice error" role="alert">
             <strong>Upload could not be completed:</strong>

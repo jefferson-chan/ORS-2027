@@ -166,9 +166,6 @@
 </header>
 
 <main>
-    @unless ($lookups['available'])
-        <div class="notice validation no-print" role="alert">{{ $lookups['message'] }}</div>
-    @endunless
     @if (session('success'))
         <div class="notice success no-print" role="status">{{ session('success') }}</div>
     @endif

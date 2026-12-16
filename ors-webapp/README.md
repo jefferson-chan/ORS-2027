@@ -77,7 +77,7 @@ php artisan ors:make-admin admin@example.org
 
 Replace the example email with the registered account's email. The command approves that account and grants administrator access. The administrator can then approve/reject user requests at `/admin/users` and manage transaction types and their newline-separated requirements at `/admin/checklists`.
 
-Checklist definitions are stored in the `ors_checklists` MySQL table and populate the transaction selector and checklist preview. When the existing Google Sheets lookup is configured, its checklist entries are imported the first time they are encountered; saved database entries then take precedence so administrator edits are retained. On the ORS index, each saved record has separate **ORS + Checklist** and **Checklist A4** print controls. The combined print produces three ORS copies followed by the A4 checklist; inactive checklist types remain available for existing records.
+Lookup values are managed at `/admin/settings` and stored in the `lookup_settings` table. Checklist definitions are managed at `/admin/checklists`, stored in the `ors_checklists` table, and populate the transaction selector and checklist preview. Previously imported entries remain in the database, but Google Sheets is no longer used as a lookup source. On the ORS index, each saved record has separate **ORS + Checklist** and **Checklist A4** print controls. The combined print produces three ORS copies followed by the A4 checklist; inactive checklist types remain available for existing records.
 
 ### MySQL configuration
 

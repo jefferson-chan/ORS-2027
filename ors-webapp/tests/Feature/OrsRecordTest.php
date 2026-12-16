@@ -2,15 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\LookupSetting;
 use App\Models\OrsChecklist;
 use App\Models\OrsRecord;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -202,27 +201,30 @@ class OrsRecordTest extends TestCase
         $this->assertStringNotContainsString('Different Office', $csv);
     }
 
-    public function test_google_sheet_lookups_populate_rc_and_transaction_options(): void
+    public function test_database_lookups_populate_options_without_contacting_google_sheets(): void
     {
-        $endpoint = 'https://script.google.com/macros/s/test/exec';
-        config([
-            'services.ors_lookup.endpoint' => $endpoint,
-            'services.ors_lookup.token' => 'test-token',
+        config(['services.ors_lookup.endpoint' => 'https://script.google.com/macros/s/test/exec']);
+        Http::fake();
+        LookupSetting::create([
+            'category' => 'office',
+            'code' => 'FS-AD',
+            'label' => 'Accounting Division',
+            'sub_value' => '001',
         ]);
-        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
-        Http::fake([
-            'script.google.com/*' => Http::response([
-                'rc' => [
-                    'FS-AD' => ['office' => 'Accounting Division', 'subValue' => '001'],
-                ],
-                'checklist' => [
-                    ['name' => 'Payment Processing', 'docs' => ['Sheet-only invoice']],
-                ],
-            ]),
+        LookupSetting::create([
+            'category' => 'office',
+            'code' => 'INACTIVE',
+            'label' => 'Inactive Office',
+            'is_active' => false,
         ]);
         OrsChecklist::create([
             'transaction_type' => 'Payment Processing',
             'requirements' => ['Original invoice', 'Approved request'],
+        ]);
+        OrsChecklist::create([
+            'transaction_type' => 'Inactive Transaction',
+            'requirements' => ['Inactive document'],
+            'is_active' => false,
         ]);
 
         $this->get(route('ors.index'))
@@ -231,49 +233,18 @@ class OrsRecordTest extends TestCase
             ->assertSee('Accounting Division')
             ->assertSee('Payment Processing')
             ->assertSee('Original invoice')
-            ->assertDontSee('Sheet-only invoice');
+            ->assertDontSee('Inactive Office')
+            ->assertDontSee('Inactive Transaction')
+            ->assertDontSee('Google Sheets');
 
-        $this->assertDatabaseHas('ors_checklists', [
-            'transaction_type' => 'Payment Processing',
-        ]);
-        Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), 'action=lookups')
-            && str_contains($request->url(), 'token=test-token'));
-    }
-
-    public function test_google_sheet_lookup_failure_is_reported_without_breaking_the_form(): void
-    {
-        $endpoint = 'https://script.google.com/macros/s/test/exec';
-        config([
-            'services.ors_lookup.endpoint' => $endpoint,
-            'services.ors_lookup.token' => 'test-token',
-        ]);
-        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
-        Http::fake([
-            'script.google.com/*' => Http::response([], 401),
-        ]);
-
-        $this->get(route('ors.index'))
+        $this->get(route('ors.gass'))
             ->assertOk()
-            ->assertSee('Google Sheets lookups are temporarily unavailable.');
+            ->assertDontSee('Google Sheets');
+        Http::assertNothingSent();
     }
 
     public function test_printed_checklist_uses_database_requirements_and_record_receiving_id(): void
     {
-        $endpoint = 'https://script.google.com/macros/s/test/exec';
-        config([
-            'services.ors_lookup.endpoint' => $endpoint,
-            'services.ors_lookup.token' => 'test-token',
-        ]);
-        Cache::forget('ors-sheet-lookups-'.hash('sha256', $endpoint));
-        Http::fake([
-            'script.google.com/*' => Http::response([
-                'rc' => [],
-                'checklist' => [
-                    ['name' => 'Payment Processing', 'docs' => ['Original invoice', 'Approved request']],
-                    ['name' => 'Travel', 'docs' => ['Travel authority']],
-                ],
-            ]),
-        ]);
         OrsChecklist::create([
             'transaction_type' => 'Payment Processing',
             'requirements' => ['Original invoice', 'Approved request'],

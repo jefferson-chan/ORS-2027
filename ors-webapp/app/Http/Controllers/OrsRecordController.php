@@ -72,7 +72,6 @@ class OrsRecordController extends Controller
         $uploadBatchRecords = is_array($uploadRecordIds)
             ? $records->whereIn('id', $uploadRecordIds)->values()
             : collect();
-        $lookups = $this->lookups->data();
         $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
             $record->getKey() => $this->lookups->requirementsFor($record->transaction_type),
         ]);
@@ -83,7 +82,6 @@ class OrsRecordController extends Controller
             'printRecords' => $request->boolean('printChecklists') ? $uploadBatchRecords : collect(),
             'printChecklists' => $request->boolean('printChecklists'),
             'checklistRequirements' => $checklistRequirements,
-            'lookupMessage' => $lookups['available'] ? null : $lookups['message'],
         ]);
     }
 

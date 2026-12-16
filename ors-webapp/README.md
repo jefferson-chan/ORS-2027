@@ -59,7 +59,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## ORS Records Webpage
 
-The portal homepage is `/`. Users can request an account at `/register`; new accounts are stored in MySQL with a pending status and cannot sign in until an administrator approves them. Approved users can create and view `ors_records`, upload GASS records, and export reports. Passwords are hashed by Laravel. A unique submission token prevents a retried ORS form from creating a duplicate record.
+The portal homepage is `/`. Users can request an account at `/register`; new accounts are stored in MySQL with a pending status and cannot sign in until an administrator approves them. Rejected requests can be reconsidered from the approvals page. Existing approved accounts remain approved. Approved users can create and view `ors_records`, upload GASS records, and export reports. Passwords are hashed by Laravel. A unique submission token prevents a retried ORS form from creating a duplicate record.
 
 The first administrator must be bootstrapped from the server command line. To create a new account with username `admin` without using the registration form, run this in an interactive shell:
 

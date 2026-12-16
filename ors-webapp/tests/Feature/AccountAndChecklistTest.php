@@ -17,7 +17,7 @@ class AccountAndChecklistTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_creates_an_approved_account_and_signs_in_immediately(): void
+    public function test_registration_requires_admin_review_before_access(): void
     {
         $this->post(route('register.store'), [
             'name' => 'New Encoder',
@@ -25,13 +25,44 @@ class AccountAndChecklistTest extends TestCase
             'email' => 'encoder@example.org',
             'password' => 'a-strong-password',
             'password_confirmation' => 'a-strong-password',
-        ])->assertRedirect(route('ors.index'));
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Your account request was submitted and is awaiting administrator approval.');
 
         $user = User::where('email', 'encoder@example.org')->firstOrFail();
-        $this->assertSame('approved', $user->approval_status);
+        $this->assertSame('pending', $user->approval_status);
         $this->assertSame('New Encoder', $user->full_name);
         $this->assertFalse($user->is_admin);
         $this->assertTrue(Hash::check('a-strong-password', $user->password));
+        $this->assertGuest();
+        $this->get(route('ors.index'))->assertRedirect(route('login'));
+        $this->post(route('login.store'), [
+            'login' => $user->email,
+            'password' => 'a-strong-password',
+        ])->assertSessionHasErrors(['login' => 'Your account request is awaiting administrator approval.']);
+        $this->assertGuest();
+        $this->assertSame('pending', $user->fresh()->approval_status);
+
+        $regularUser = User::factory()->create(['approval_status' => 'approved']);
+        $this->actingAs($regularUser)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertForbidden();
+        $this->assertSame('pending', $user->fresh()->approval_status);
+
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('New Encoder')
+            ->assertSee('encoder@example.org')
+            ->assertSee('Pending');
+        $this->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+
+        Auth::logout();
+        $this->post(route('login.store'), [
+            'login' => $user->username,
+            'password' => 'a-strong-password',
+        ])->assertRedirect(route('ors.index'));
         $this->assertAuthenticatedAs($user);
         $this->get(route('ors.index'))->assertOk();
     }
@@ -59,6 +90,33 @@ class AccountAndChecklistTest extends TestCase
             'password' => 'password',
         ])->assertRedirect(route('ors.index'));
         $this->get(route('admin.users.index'))->assertOk();
+    }
+
+    public function test_admin_can_reject_and_later_approve_a_request(): void
+    {
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $user = User::factory()->create(['approval_status' => 'pending']);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'rejected'])
+            ->assertRedirect(route('admin.users.index'));
+        $this->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee($user->email)
+            ->assertSee('Rejected');
+
+        Auth::logout();
+        $this->post(route('login.store'), ['login' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
+        $this->assertGuest();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+        Auth::logout();
+        $this->post(route('login.store'), ['login' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('ors.index'));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_admin_can_be_created_from_the_terminal_and_sign_in_with_username(): void
@@ -133,24 +191,27 @@ class AccountAndChecklistTest extends TestCase
         $this->assertTrue(Hash::check('custom-admin-password', $admin->fresh()->password));
     }
 
-    public function test_legacy_pending_user_can_sign_in_without_approval_and_rejected_user_cannot(): void
+    public function test_pending_and_rejected_users_cannot_access_an_existing_session(): void
     {
         $user = User::factory()->create(['approval_status' => 'pending']);
-        $this->post(route('login.store'), [
-            'login' => $user->email,
-            'password' => 'password',
-        ])->assertRedirect(route('ors.index'));
-        $this->assertSame('approved', $user->fresh()->approval_status);
-        $this->get(route('ors.index'))->assertOk();
+        $this->actingAs($user)
+            ->get(route('ors.index'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['login' => 'Your account request is awaiting administrator approval.']);
+        $this->assertGuest();
+        $this->assertSame('pending', $user->fresh()->approval_status);
 
         $user->update(['approval_status' => 'rejected']);
-        Auth::forgetGuards();
-        $this->get(route('ors.index'))->assertRedirect(route('login'));
-        $this->assertGuest();
         $this->post(route('login.store'), [
             'login' => $user->email,
             'password' => 'password',
         ])->assertSessionHasErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
+        $this->assertGuest();
+
+        $this->actingAs($user)
+            ->get(route('ors.index'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
         $this->assertGuest();
     }
 

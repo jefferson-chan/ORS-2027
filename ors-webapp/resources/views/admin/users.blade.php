@@ -20,6 +20,7 @@
         .notice { margin: 12px 0; padding: 10px 12px; border-radius: 7px; background: #dcfce7; color: #166534; }
         .empty { color: #64748b; text-align: center; }
         .actions { display: flex; gap: 8px; }
+        .pagination svg { width: 1.25rem; height: 1.25rem; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -38,6 +39,7 @@
                 <td>{{ $user->name }}</td><td>{{ $user->username ?: '—' }}</td><td>{{ $user->email }}</td>
                 <td>{{ $user->created_at?->format('Y-m-d H:i') }}</td>
                 <td>
+                    <div>{{ ucfirst($user->approval_status) }}</div>
                     <form class="actions" method="post" action="{{ route('admin.users.update', $user) }}">
                         @csrf @method('PATCH')
                         <select name="approval_status" aria-label="Approval status for {{ $user->name }}">
@@ -53,7 +55,7 @@
         @endforelse
         </tbody>
     </table>
-    <div>{{ $users->links() }}</div>
+    <div class="pagination">{{ $users->links() }}</div>
 </main>
 </body>
 </html>

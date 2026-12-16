@@ -12,18 +12,18 @@ class EnsureApprovedUser
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if ($user?->approval_status === 'rejected') {
+        if ($user && $user->approval_status !== 'approved') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            $message = $user->approval_status === 'rejected'
+                ? 'Your account request was rejected. Contact an administrator.'
+                : 'Your account request is awaiting administrator approval.';
+
             return redirect()
                 ->route('login')
-                ->withErrors(['login' => 'Your account request was rejected. Contact an administrator.']);
-        }
-
-        if ($user && $user->approval_status !== 'approved') {
-            $user->update(['approval_status' => 'approved']);
+                ->withErrors(['login' => $message]);
         }
 
         return $next($request);

@@ -68,6 +68,10 @@ class OrsRecordController extends Controller
             ->where('id_no', 'like', 'GASS-%')
             ->orderByDesc('id')
             ->get();
+        $printRecordIds = $request->session()->pull('gassPrintRecordIds', []);
+        $printRecords = $request->boolean('printChecklists') && $printRecordIds !== []
+            ? $records->whereIn('id', $printRecordIds)->values()
+            : $records;
         $lookups = $this->lookups->data();
         $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
             $record->getKey() => $this->lookups->requirementsFor($record->transaction_type),
@@ -75,6 +79,7 @@ class OrsRecordController extends Controller
 
         return view('ors.gass', [
             'records' => $records,
+            'printRecords' => $printRecords,
             'printChecklists' => $request->boolean('printChecklists'),
             'checklistRequirements' => $checklistRequirements,
             'lookupMessage' => $lookups['available'] ? null : $lookups['message'],
@@ -129,7 +134,6 @@ class OrsRecordController extends Controller
     public function importGass(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => ['required', 'email', 'max:255'],
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
         ]);
 
@@ -246,24 +250,31 @@ class OrsRecordController extends Controller
             throw ValidationException::withMessages(['file' => 'The uploaded CSV contains no data rows.']);
         }
 
-        DB::transaction(function () use ($rows, $request): void {
+        $encoderEmail = (string) $request->user()->email;
+        $recordIds = DB::transaction(function () use ($rows, $encoderEmail): array {
+            $recordIds = [];
+
             foreach ($rows as $row) {
                 $record = OrsRecord::create([
                     ...$row,
                     'date_created' => now(),
-                    'email' => $request->string('email')->toString(),
+                    'email' => $encoderEmail,
                     'submission_id' => (string) Str::uuid(),
                     'id_no' => $this->temporaryIdNo(),
                 ]);
                 $record->update([
                     'id_no' => 'GASS-'.str_pad((string) $record->getKey(), 5, '0', STR_PAD_LEFT),
                 ]);
+                $recordIds[] = $record->getKey();
             }
+
+            return $recordIds;
         });
 
         return redirect()
-            ->route('ors.gass')
-            ->with('success', 'Uploaded '.count($rows).' GASS records.');
+            ->route('ors.gass', ['printChecklists' => 1])
+            ->with('success', 'Uploaded '.count($rows).' GASS records.')
+            ->with('gassPrintRecordIds', $recordIds);
     }
 
     public function store(Request $request): RedirectResponse

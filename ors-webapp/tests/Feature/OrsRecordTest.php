@@ -394,9 +394,8 @@ class OrsRecordTest extends TestCase
 
         $uploadStartedAt = now()->subSeconds(2);
         $this->post(route('ors.gass.import'), [
-            'email' => 'encoder@example.org',
             'file' => UploadedFile::fake()->createWithContent('gass.csv', $csv),
-        ])->assertRedirect(route('ors.gass'))
+        ])->assertRedirect(route('ors.gass', ['printChecklists' => 1]))
             ->assertSessionHas('success', 'Uploaded 1 GASS records.');
 
         $this->assertDatabaseHas('ors_records', [
@@ -405,15 +404,23 @@ class OrsRecordTest extends TestCase
             'pap' => '310400100018000',
             'object_code' => '5021499000',
             'fund_cluster' => '01101101',
-            'email' => 'encoder@example.org',
+            'email' => auth()->user()->email,
         ]);
+        $this->get(route('ors.gass', ['printChecklists' => 1]))
+            ->assertOk()
+            ->assertSee('CHECKLIST OF REQUIREMENTS')
+            ->assertSee('GASS-00001')
+            ->assertSee('window.print')
+            ->assertDontSee('class="ors-sheet"', false);
         $record = OrsRecord::query()->where('id_no', 'GASS-00001')->firstOrFail();
         $this->assertSame(now()->toDateString(), $record->date_created->toDateString());
         $this->assertTrue($record->date_created->greaterThanOrEqualTo($uploadStartedAt));
         $this->get(route('ors.gass'))
             ->assertOk()
             ->assertSee('GASS-00001')
-            ->assertSee('Print Checklists (1)');
+            ->assertSee('Print Checklists (1)')
+            ->assertDontSee('Encoder email')
+            ->assertDontSee('name="email"', false);
         $this->get(route('ors.gass', ['printChecklists' => 1]))
             ->assertOk()
             ->assertSee('Receiving Control #:')

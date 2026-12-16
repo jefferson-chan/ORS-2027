@@ -74,7 +74,6 @@
 
     <form class="upload-panel" method="post" action="{{ route('ors.gass.import') }}" enctype="multipart/form-data">
         @csrf
-        <div><label for="gass-email">Encoder email</label><input id="gass-email" name="email" type="email" value="{{ old('email') }}" maxlength="255" required></div>
         <div><label for="gass-file">GASS CSV template</label><input id="gass-file" name="file" type="file" accept=".csv,text/csv" required></div>
         <button class="btn btn-upload" type="submit">Upload CSV</button>
     </form>
@@ -101,7 +100,7 @@
 </main>
 
 @if ($printChecklists)
-    @foreach ($records as $record)
+    @foreach ($printRecords as $record)
         @include('ors._checklist-sheet', ['record' => $record, 'requirements' => $checklistRequirements->get($record->getKey(), [])])
     @endforeach
     <script>window.addEventListener('load', () => window.print());</script>

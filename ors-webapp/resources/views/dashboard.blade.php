@@ -36,6 +36,7 @@
         td.amount { text-align: right; white-space: nowrap; }
         .empty { padding: 2rem; color: #64748b; text-align: center; }
         .pagination { margin-top: 1rem; }
+        .pagination svg { width: 1.25rem; height: 1.25rem; vertical-align: middle; }
         @media (max-width: 900px) { .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { header { align-items: flex-start; flex-direction: column; } .filters, .summary { grid-template-columns: 1fr; } }
     </style>

@@ -33,6 +33,7 @@
         .records-table td.amount { text-align: right; white-space: nowrap; }
         .muted { color: #64748b; }
         .pagination { margin-top: 1rem; }
+        .pagination svg { width: 1.25rem; height: 1.25rem; vertical-align: middle; }
         .error { margin-top: .25rem; color: #b91c1c; font-size: .82rem; }
         .saved-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
         .saved-actions a { display: inline-block; padding: .65rem 1rem; border-radius: 7px; background: #15803d; color: #fff; font-weight: 650; text-decoration: none; }

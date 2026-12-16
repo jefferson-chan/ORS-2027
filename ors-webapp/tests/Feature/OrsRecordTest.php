@@ -90,6 +90,42 @@ class OrsRecordTest extends TestCase
             ->assertSee('min-height: 0; margin: 0; padding: 0; overflow: hidden;', false);
     }
 
+    public function test_records_pagination_preserves_search_and_navigates_between_pages(): void
+    {
+        for ($i = 1; $i <= 16; $i++) {
+            OrsRecord::create([
+                'id_no' => sprintf('ORS-%05d', $i),
+                'payee' => 'Pagination Test',
+                'office' => 'Sample Office',
+                'rc_code' => 'FS-AD',
+                'particulars' => 'Sample particulars',
+                'pap' => 'PAP-01',
+                'amount' => '100.00',
+                'activity_code' => 'ACT-01',
+                'head_incharge' => 'Head Name',
+                'date_created' => now(),
+                'head_position' => 'Director',
+                'budget_chief' => 'Budget Chief',
+                'designation' => 'Chief',
+                'email' => auth()->user()->email,
+            ]);
+        }
+
+        $this->get(route('ors.index', ['search' => 'Pagination Test']))
+            ->assertOk()
+            ->assertSee('ORS-00016')
+            ->assertDontSee('ORS-00001')
+            ->assertSee('search=Pagination%20Test&amp;page=2', false)
+            ->assertSee('rel="next"', false);
+
+        $this->get(route('ors.index', ['search' => 'Pagination Test', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('ORS-00001')
+            ->assertDontSee('ORS-00016')
+            ->assertSee('search=Pagination%20Test&amp;page=1', false)
+            ->assertSee('rel="prev"', false);
+    }
+
     public function test_records_list_only_shows_records_encoded_by_the_logged_in_user(): void
     {
         $attributes = [

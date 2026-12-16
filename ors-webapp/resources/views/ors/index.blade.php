@@ -156,7 +156,6 @@
     <h1><a href="{{ route('home') }}" style="color:inherit;text-decoration:none">ORS Records</a></h1>
     <div style="display:flex;align-items:center;gap:.75rem">
         <a class="button" href="{{ route('home') }}" style="background:#fff;color:#0f4c5c">Home</a>
-        <a class="button" href="{{ route('ors.gass') }}" style="background:#fff;color:#0f4c5c">GASS Upload</a>
         @if (auth()->user()->is_admin)
             <a class="button" href="{{ route('admin.users.index') }}" style="background:#fff;color:#0f4c5c">Admin</a>
             <a class="button" href="{{ route('admin.settings.index') }}" style="background:#fff;color:#0f4c5c">Settings</a>
@@ -236,7 +235,6 @@
             <a class="control-button" href="{{ route('ors.index') }}">Create New ORS</a>
             <div class="control-hint">Enter the required information on the A4 form, then submit to save the ORS record.</div>
             <hr class="control-divider">
-            <a class="control-button gass" href="{{ route('ors.gass') }}">Open GASS Upload &amp; Checklists</a>
         </aside>
 
         <section class="a4-sheet" aria-label="Appendix 11 ORS document">

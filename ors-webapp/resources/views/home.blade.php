@@ -111,19 +111,6 @@
         .nav-btn:hover .btn-logo { background: rgba(255, 255, 255, .2); color: white; }
         .nav-btn span.sub { margin-top: 5px; font-size: .8rem; font-weight: 400; opacity: .8; }
 
-        .export-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid #e2e8f0; text-align: left; }
-        .export-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-        .export-header svg { width: 22px; height: 22px; fill: none; stroke: var(--green); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .export-header h2 { color: var(--text-main); font-size: 1.05rem; }
-        .export-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
-        .control-group { display: flex; flex-direction: column; gap: 6px; }
-        .control-group label { color: var(--text-main); font-size: .82rem; font-weight: 600; }
-        .control-select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; background: #f8fafc; color: var(--text-main); font-size: .9rem; }
-        .control-select:focus { border-color: var(--green); background: white; }
-        .btn-export { height: 41px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--green); color: white; font-size: .9rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color .2s ease, transform .15s ease; }
-        .btn-export:hover { transform: translateY(-1px); background: var(--green-hover); }
-
-        @media (max-width: 680px) { .export-controls { grid-template-columns: 1fr; } }
         @media (max-width: 520px) { .container { padding: 28px 20px; } .portal-title { font-size: 1.55rem; } .account-bar { align-items: flex-end; flex-direction: column; } }
     </style>
 </head>
@@ -174,19 +161,19 @@
             Open ORS Records
             <span class="sub">Create and view database records</span>
         </a>
-        <a href="https://script.google.com/a/macros/deped.gov.ph/s/AKfycbyfwrAqkdmlhB5jSgZtJXS3Op1PL9Xl3GDydbDFm1MdVRIGTyNjNeldEsfvr-UqMEvg/exec" target="_blank" rel="noopener noreferrer" class="nav-btn">
+        <a href="{{ route('ors.gass') }}" class="nav-btn">
             <div class="btn-logo">
                 <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg>
             </div>
-            Click here for GMS fund
-            <span class="sub">Go to Form / Sheet</span>
+            GASS-OFFICE
+            <span class="sub">Bulk upload only</span>
         </a>
-        <a href="https://example.com/link2" target="_blank" rel="noopener noreferrer" class="nav-btn">
+        <a href="{{ route('dashboard') }}" class="nav-btn">
             <div class="btn-logo">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </div>
-            Click here for Support to Operations
-            <span class="sub">View Dashboard</span>
+            Dashboard
+            <span class="sub">Transactional documents from all offices</span>
         </a>
         <a href="https://example.com/link3" target="_blank" rel="noopener noreferrer" class="nav-btn">
             <div class="btn-logo">
@@ -197,44 +184,6 @@
         </a>
     </nav>
 
-    @auth
-    <section class="export-section">
-        <div class="export-header">
-            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
-            <h2>Export ORS Report (CSV for Excel)</h2>
-        </div>
-
-        <form class="export-controls" method="get" action="{{ route('ors.export') }}">
-            <div class="control-group">
-                <label for="exportOffice">Office / RC</label>
-                <select id="exportOffice" name="office" class="control-select">
-                    <option value="">-- All Offices --</option>
-                    @foreach ($offices as $office)
-                        <option value="{{ $office }}">{{ $office }}</option>
-                    @endforeach
-                    @foreach ($rcCodes as $rcCode)
-                        <option value="{{ $rcCode }}">{{ $rcCode }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="control-group">
-                <label for="exportPap">MFO / PAP / Object Code</label>
-                <select id="exportPap" name="pap" class="control-select">
-                    <option value="">-- All PAP / Object Codes --</option>
-                    @foreach ($papCodes as $papCode)
-                        <option value="{{ $papCode }}">{{ $papCode }}</option>
-                    @endforeach
-                    @foreach ($objectCodes as $objectCode)
-                        <option value="{{ $objectCode }}">{{ $objectCode }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <button type="submit" class="btn-export">Export Filtered CSV</button>
-        </form>
-    </section>
-    @else
-        <p>Sign in with an approved account to export ORS reports.</p>
-    @endauth
 </main>
 </body>
 </html>

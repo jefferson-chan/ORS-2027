@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GASS Bulk Upload &amp; Checklists</title>
+    <title>GASS-OFFICE Bulk Upload</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 20px; background: #f3f4f6; color: #111827; font: 14px Arial, sans-serif; }
@@ -53,7 +53,7 @@
 <body>
 <main class="container no-print">
     <div class="top-bar">
-        <div><h1>GASS Bulk Upload &amp; Checklist Manager</h1><p>Upload a CSV template and print a checklist for each imported transaction.</p></div>
+        <div><h1>GASS-OFFICE Bulk Upload</h1><p>Upload GASS transaction records in bulk using a CSV file.</p></div>
         <div class="actions">
             <a class="btn btn-back" href="{{ route('ors.index') }}">Back to ORS</a>
             <a class="btn" href="{{ route('ors.gass.template') }}">Download Template (.csv)</a>

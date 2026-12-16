@@ -34,6 +34,10 @@ class OrsRecordTest extends TestCase
 
         $this->get(route('ors.index'))
             ->assertRedirect(route('login'));
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+        $this->get(route('dashboard.export'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_guest_sees_portal_and_account_request_pages(): void
@@ -57,7 +61,14 @@ class OrsRecordTest extends TestCase
             ->assertSee('ORS Template 2027')
             ->assertSee('Box B Signatory Reference')
             ->assertSee('Open ORS Records')
-            ->assertSee(route('ors.index'));
+            ->assertSee(route('ors.index'))
+            ->assertSee('GASS-OFFICE')
+            ->assertSee(route('ors.gass'))
+            ->assertSee('Dashboard')
+            ->assertSee(route('dashboard'))
+            ->assertDontSee('Click here for GMS fund')
+            ->assertDontSee('Click here for Support to Operations')
+            ->assertDontSee('Export ORS Report');
     }
 
     public function test_approved_user_can_view_the_entry_form_and_all_columns(): void
@@ -70,6 +81,9 @@ class OrsRecordTest extends TestCase
             ->assertSee('STATUS OF OBLIGATION')
             ->assertSee('Allotment Class')
             ->assertSee('Fund Cluster')
+            ->assertDontSee('GASS Upload')
+            ->assertDontSee('Open GASS Upload')
+            ->assertDontSee(route('ors.gass'))
             ->assertDontSee('Encoder Email (optional)')
             ->assertSee('min-height: 0; margin: 0; padding: 0; overflow: hidden;', false);
     }
@@ -113,6 +127,76 @@ class OrsRecordTest extends TestCase
             ->assertOk()
             ->assertSee('Logged In User Record')
             ->assertDontSee('Other User Record');
+    }
+
+    public function test_dashboard_filters_all_office_transactions_and_exports_the_filtered_summary(): void
+    {
+        $attributes = [
+            'rc_code' => 'RC-01',
+            'particulars' => 'Office transaction details',
+            'object_code' => '5020101000',
+            'activity_code' => 'ACT-2026-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => now(),
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'serial_no' => 'SERIAL-001',
+            'fund_cluster' => '01101101',
+            'email' => 'another-encoder@example.org',
+        ];
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-DASH01',
+            'payee' => 'Matching Office Transaction',
+            'office' => 'Finance Office',
+            'pap' => 'PAP-01',
+            'amount' => '125.50',
+            'transaction_type' => 'Purchase Order',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-DASH02',
+            'payee' => 'Different Document Type',
+            'office' => 'Finance Office',
+            'pap' => 'PAP-01',
+            'amount' => '50.00',
+            'transaction_type' => 'Payment Voucher',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-DASH03',
+            'payee' => 'Different Office',
+            'office' => 'Operations Office',
+            'pap' => 'PAP-01',
+            'amount' => '75.00',
+            'transaction_type' => 'Purchase Order',
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
+        $filters = [
+            'office' => 'Finance Office',
+            'pap' => 'PAP-01',
+            'document_type' => 'Purchase Order',
+        ];
+        $this->get(route('dashboard', $filters))
+            ->assertOk()
+            ->assertSee('Matching Office Transaction')
+            ->assertDontSee('Different Document Type')
+            ->assertDontSee('Different Office')
+            ->assertSee('125.50');
+
+        $export = $this->get(route('dashboard.export', $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $csv = $export->streamedContent();
+        $this->assertStringContainsString('Transactions,1', $csv);
+        $this->assertStringContainsString('"Total Amount",125.50', $csv);
+        $this->assertStringContainsString('Matching Office Transaction', $csv);
+        $this->assertStringNotContainsString('Different Document Type', $csv);
+        $this->assertStringNotContainsString('Different Office', $csv);
     }
 
     public function test_google_sheet_lookups_populate_rc_and_transaction_options(): void

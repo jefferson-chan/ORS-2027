@@ -1,9 +1,10 @@
 <?php
 
-use App\Http\Controllers\Admin\OrsChecklistController;
 use App\Http\Controllers\Admin\LookupSettingController;
+use App\Http\Controllers\Admin\OrsChecklistController;
 use App\Http\Controllers\Admin\UserApprovalController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrsRecordController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,8 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'approved'])->group(function (): void {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
     Route::get('/ors', [OrsRecordController::class, 'index'])->name('ors.index');
     Route::get('/ors/{record}/print/{type?}', [OrsRecordController::class, 'print'])
         ->where('type', 'ors|single-ors|dv|checklist')

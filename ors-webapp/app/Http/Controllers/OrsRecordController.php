@@ -105,8 +105,22 @@ class OrsRecordController extends Controller
             }
 
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, $headers);
-            fputcsv($output, $sample);
+            $writeRow = static function (array $row, bool $protectNumericCodes = false) use ($output): void {
+                $cells = array_map(static function (string $value, int $index) use ($protectNumericCodes): string {
+                    if ($protectNumericCodes && in_array($index, [4, 5, 13], true) && $value !== '') {
+                        $value = '="'.$value.'"';
+                    }
+
+                    return '"'.str_replace('"', '""', $value).'"';
+                }, $row, array_keys($row));
+
+                if (fwrite($output, implode(',', $cells)."\r\n") === false) {
+                    throw new \RuntimeException('Unable to write the GASS CSV template.');
+                }
+            };
+
+            $writeRow($headers);
+            $writeRow($sample, true);
             fclose($output);
         }, 'GASS_ORS_Template.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -126,6 +140,10 @@ class OrsRecordController extends Controller
         }
 
         try {
+            if (fread($handle, 3) !== "\xEF\xBB\xBF" && fseek($handle, 0) !== 0) {
+                throw new \RuntimeException('Unable to rewind the uploaded CSV file.');
+            }
+
             $headers = fgetcsv($handle);
             if (! is_array($headers)) {
                 throw ValidationException::withMessages(['file' => 'The uploaded CSV is empty.']);

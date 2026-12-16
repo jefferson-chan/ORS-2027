@@ -175,13 +175,6 @@
             Dashboard
             <span class="sub">Transactional documents from all offices</span>
         </a>
-        <a href="https://example.com/link3" target="_blank" rel="noopener noreferrer" class="nav-btn">
-            <div class="btn-logo">
-                <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-            </div>
-            Click here for School Subsidies
-            <span class="sub">Open Resources</span>
-        </a>
     </nav>
 
 </main>

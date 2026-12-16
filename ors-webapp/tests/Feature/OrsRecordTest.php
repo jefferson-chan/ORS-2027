@@ -56,7 +56,7 @@ class OrsRecordTest extends TestCase
 
     public function test_public_portal_home_links_to_ors_records(): void
     {
-        $this->get(route('home'))
+        $home = $this->get(route('home'))
             ->assertOk()
             ->assertSee('ORS Template 2027')
             ->assertSee('Box B Signatory Reference')
@@ -68,7 +68,10 @@ class OrsRecordTest extends TestCase
             ->assertSee(route('dashboard'))
             ->assertDontSee('Click here for GMS fund')
             ->assertDontSee('Click here for Support to Operations')
+            ->assertDontSee('Click here for School Subsidies')
             ->assertDontSee('Export ORS Report');
+
+        $this->assertSame(3, substr_count($home->getContent(), 'class="nav-btn"'));
     }
 
     public function test_approved_user_can_view_the_entry_form_and_all_columns(): void
@@ -382,19 +385,11 @@ class OrsRecordTest extends TestCase
         $template = $this->get(route('ors.gass.template'))
             ->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $this->assertStringContainsString('Payee,"RC Code",Office,Particulars', $template->streamedContent());
-
-        $csv = implode(',', [
-            'Payee', '"RC Code"', 'Office', 'Particulars', 'MFO/PAP', '"UACS Code"',
-            'Amount', '"Activity Code"', '"Head Incharge"', '"Head Position"',
-            '"Budget Chief"', 'Designation', '"Serial No"', '"Fund Cluster"',
-            '"Transaction Type"', '"Allotment Type"', '"Expense Class"', 'Date',
-        ])."\n".implode(',', [
-            'GASS Payee', 'FS-GASS', 'GASS Office', 'GASS utility payment',
-            '"=""310400100018000"""', '"=""5021499000"""', '50000.00', 'ACT-GASS-01',
-            'Director Name', 'Director IV', 'Budget Chief', 'CAO',
-            '"=""GASS-2026-01"""', '01101101', 'Subsidy', 'CURRENT', 'MOOE', '12/01/2026',
-        ]);
+        $csv = $template->streamedContent();
+        $this->assertStringContainsString('"Payee","RC Code","Office","Particulars"', $csv);
+        $this->assertStringContainsString('"=""310400100018000"""', $csv);
+        $this->assertStringContainsString('"=""01101101"""', $csv);
+        $csv = str_replace('"FS-GASS","","Payment for GASS Subsidy"', '"FS-GASS","GASS Office","Payment for GASS Subsidy"', $csv);
 
         $this->post(route('ors.gass.import'), [
             'email' => 'encoder@example.org',
@@ -404,9 +399,10 @@ class OrsRecordTest extends TestCase
 
         $this->assertDatabaseHas('ors_records', [
             'id_no' => 'GASS-00001',
-            'payee' => 'GASS Payee',
+            'payee' => 'JUAN DELA CRUZ',
             'pap' => '310400100018000',
             'object_code' => '5021499000',
+            'fund_cluster' => '01101101',
             'email' => 'encoder@example.org',
         ]);
         $this->get(route('ors.gass'))

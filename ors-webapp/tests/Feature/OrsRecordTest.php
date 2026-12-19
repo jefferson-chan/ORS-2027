@@ -266,6 +266,11 @@ class OrsRecordTest extends TestCase
             'label' => 'Inactive Office',
             'is_active' => false,
         ]);
+        LookupSetting::create([
+            'category' => 'uacs',
+            'code' => '5020201002',
+            'label' => 'TRAVELLING EXPENSES',
+        ]);
         OrsChecklist::create([
             'transaction_type' => 'Payment Processing',
             'requirements' => ['Original invoice', 'Approved request'],
@@ -280,6 +285,9 @@ class OrsRecordTest extends TestCase
             ->assertOk()
             ->assertSee('value="FS-AD"', false)
             ->assertSee('Accounting Division')
+            ->assertSee('value="5020201002"', false)
+            ->assertSee('5020201002</option>', false)
+            ->assertDontSee('5020201002 - TRAVELLING EXPENSES')
             ->assertSee('Payment Processing')
             ->assertSee('Original invoice')
             ->assertDontSee('Inactive Office')

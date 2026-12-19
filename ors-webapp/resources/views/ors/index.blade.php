@@ -337,7 +337,7 @@
                                 <select class="paper-select" id="object_code" name="object_code" aria-label="UACS Object Code">
                                     <option value="">Select UACS</option>
                                     @foreach ($lookups['uacs'] as $uacs)
-                                        <option value="{{ $uacs['code'] }}" @selected(old('object_code') === $uacs['code'])>{{ $uacs['code'] }}{{ $uacs['label'] !== '' ? ' - '.$uacs['label'] : '' }}</option>
+                                        <option value="{{ $uacs['code'] }}" @selected(old('object_code') === $uacs['code'])>{{ $uacs['code'] }}</option>
                                     @endforeach
                                     @if (old('object_code') && !collect($lookups['uacs'])->contains('code', old('object_code')))
                                         <option value="{{ old('object_code') }}" selected>{{ old('object_code') }}</option>

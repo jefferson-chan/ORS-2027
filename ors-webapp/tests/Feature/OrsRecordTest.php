@@ -126,7 +126,7 @@ class OrsRecordTest extends TestCase
             ->assertSee('rel="prev"', false);
     }
 
-    public function test_records_list_only_shows_records_encoded_by_the_logged_in_user(): void
+    public function test_regular_users_see_their_records_while_admins_see_all_records(): void
     {
         $attributes = [
             'office' => 'Sample Office',
@@ -165,6 +165,19 @@ class OrsRecordTest extends TestCase
             ->assertOk()
             ->assertSee('Logged In User Record')
             ->assertDontSee('Other User Record');
+
+        $admin = User::factory()->create([
+            'approval_status' => 'approved',
+            'is_admin' => true,
+        ]);
+        $this->actingAs($admin)
+            ->get(route('ors.index'))
+            ->assertOk()
+            ->assertSee('All ORS records')
+            ->assertSee('Logged In User Record')
+            ->assertSee('Other User Record')
+            ->assertSee('other-user@example.org')
+            ->assertSee(route('dashboard'));
     }
 
     public function test_dashboard_filters_all_office_transactions_and_exports_the_filtered_summary(): void

@@ -160,6 +160,7 @@
         @if (auth()->user()->is_admin)
             <a class="button" href="{{ route('admin.users.index') }}" style="background:#fff;color:#0f4c5c">Admin</a>
             <a class="button" href="{{ route('admin.settings.index') }}" style="background:#fff;color:#0f4c5c">Settings</a>
+            <a class="button" href="{{ route('dashboard') }}" style="background:#fff;color:#0f4c5c">Summary report</a>
         @endif
         <span>{{ auth()->user()->name }}</span>
         <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Log out</button></form>
@@ -403,7 +404,7 @@
 
     <section class="card records-card no-print" aria-labelledby="records-heading">
         <div class="table-head">
-            <h2 id="records-heading">Saved records</h2>
+            <h2 id="records-heading">{{ auth()->user()->is_admin ? 'All ORS records' : 'Saved records' }}</h2>
             <form class="search" method="get" action="{{ route('ors.index') }}">
                 <input type="search" name="search" value="{{ $search }}" placeholder="Search ID, payee, office, RC">
                 <button type="submit">Search</button>

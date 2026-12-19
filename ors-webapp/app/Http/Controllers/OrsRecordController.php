@@ -24,7 +24,7 @@ class OrsRecordController extends Controller
         $lookups = $this->lookups->data();
 
         $records = OrsRecord::query()
-            ->where('email', $request->user()->email)
+            ->when(! $request->user()->is_admin, fn ($query) => $query->where('email', $request->user()->email))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('id_no', 'like', "%{$search}%")

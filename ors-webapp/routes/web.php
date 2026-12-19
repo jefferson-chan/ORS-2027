@@ -45,6 +45,13 @@ Route::middleware(['auth', 'approved'])->group(function (): void {
         Route::post('/checklists', [OrsChecklistController::class, 'store'])->name('checklists.store');
         Route::put('/checklists/{checklist}', [OrsChecklistController::class, 'update'])->name('checklists.update');
         Route::get('/settings', [LookupSettingController::class, 'index'])->name('settings.index');
+        Route::get('/settings/{category}/template', [LookupSettingController::class, 'template'])
+            ->whereIn('category', ['office', 'rc', 'pap', 'uacs'])
+            ->name('settings.template');
+        Route::post('/settings/{category}/import', [LookupSettingController::class, 'import'])
+            ->whereIn('category', ['office', 'rc', 'pap', 'uacs'])
+            ->middleware('throttle:5,1')
+            ->name('settings.import');
         Route::post('/settings', [LookupSettingController::class, 'store'])->name('settings.store');
         Route::put('/settings/{setting}', [LookupSettingController::class, 'update'])->name('settings.update');
         Route::delete('/settings/{setting}', [LookupSettingController::class, 'destroy'])->name('settings.destroy');

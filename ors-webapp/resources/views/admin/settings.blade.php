@@ -18,6 +18,11 @@
         input, select { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
         button { margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 7px; background: #0f766e; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
         .danger { background: #b91c1c; }
+        .bulk-controls { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 14px; border-radius: 8px; background: #f8fafc; }
+        .bulk-controls form { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin: 0; }
+        .bulk-controls label { margin: 0; }
+        .bulk-controls input[type="file"] { width: auto; min-height: auto; padding: 7px; }
+        .bulk-controls button, .template-link { display: inline-block; margin: 0; padding: 9px 14px; border: 0; border-radius: 7px; background: #0f766e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
         .actions { display: flex; gap: 6px; }.actions form { margin: 0; }.actions button { margin: 0; }
@@ -54,6 +59,18 @@
     @foreach (['office' => 'Office directory', 'rc' => 'Legacy RC mappings', 'pap' => 'MFO/PAP values', 'uacs' => 'UACS object codes'] as $category => $title)
         <section class="card">
             <h2>{{ $title }}</h2>
+            <div class="bulk-controls">
+                <a class="template-link" href="{{ route('admin.settings.template', $category) }}">Export CSV template</a>
+                <form method="post" action="{{ route('admin.settings.import', $category) }}" enctype="multipart/form-data">
+                    @csrf
+                    <div>
+                        <label for="upload-{{ $category }}">Upload CSV</label>
+                        <input id="upload-{{ $category }}" type="file" name="file" accept=".csv,.txt,text/csv" required>
+                    </div>
+                    <button type="submit">Upload</button>
+                </form>
+                <span class="muted">Matching codes are updated; other entries are kept.</span>
+            </div>
             @forelse ($settings->get($category, collect()) as $setting)
                 <form method="post" action="{{ route('admin.settings.update', $setting) }}">
                     @csrf @method('PUT')

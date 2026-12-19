@@ -337,7 +337,7 @@
                                 <select class="paper-select" id="object_code" name="object_code" aria-label="UACS Object Code">
                                     <option value="">Select UACS</option>
                                     @foreach ($lookups['uacs'] as $uacs)
-                                        <option value="{{ $uacs['code'] }}" @selected(old('object_code') === $uacs['code'])>{{ $uacs['code'] }}</option>
+                                        <option value="{{ $uacs['code'] }}" data-code="{{ $uacs['code'] }}" data-label="{{ $uacs['label'] }}" @selected(old('object_code') === $uacs['code'])>{{ $uacs['code'] }}{{ $uacs['label'] !== '' ? ' - '.$uacs['label'] : '' }}</option>
                                     @endforeach
                                     @if (old('object_code') && !collect($lookups['uacs'])->contains('code', old('object_code')))
                                         <option value="{{ old('object_code') }}" selected>{{ old('object_code') }}</option>
@@ -437,6 +437,7 @@
     const rcSubCode = document.getElementById('rcSubCode');
     const officeInput = document.getElementById('office');
     const transactionInput = document.getElementById('transaction_type');
+    const objectCodeInput = document.getElementById('object_code');
     const checklistPreview = document.getElementById('checklistPreview');
     const amountInput = document.getElementById('amount');
     const totalAmount = document.getElementById('totalAmount');
@@ -445,6 +446,35 @@
     const expenseInput = document.getElementById('expense_class');
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
+    function showUacsLabels() {
+        objectCodeInput.querySelectorAll('option[data-code]').forEach(option => {
+            option.textContent = option.dataset.label
+                ? `${option.dataset.code} - ${option.dataset.label}`
+                : option.dataset.code;
+        });
+    }
+
+    function showSelectedUacsCode() {
+        const selectedOption = objectCodeInput.selectedOptions[0];
+        if (selectedOption?.dataset.code) {
+            selectedOption.textContent = selectedOption.dataset.code;
+        }
+    }
+
+    objectCodeInput.addEventListener('pointerdown', showUacsLabels);
+    objectCodeInput.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            showSelectedUacsCode();
+            return;
+        }
+        if ([' ', 'ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+            showUacsLabels();
+        }
+    });
+    objectCodeInput.addEventListener('change', showSelectedUacsCode);
+    objectCodeInput.addEventListener('blur', showSelectedUacsCode);
+    showSelectedUacsCode();
+
     function updateOfficeFromRc() {
         const selected = rcLookup[rcInput.value];
         if (selected) {

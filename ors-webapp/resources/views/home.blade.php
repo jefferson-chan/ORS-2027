@@ -81,7 +81,7 @@
         }
 
         .announcement-title { margin-bottom: 6px; color: var(--text-main); font-size: 1.2rem; }
-        .announcement-text { color: var(--text-muted); font-size: .95rem; line-height: 1.5; }
+        .announcement-text { color: var(--text-muted); font-size: .95rem; line-height: 1.5; white-space: pre-line; }
         .signatory-notice { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #bfdbfe; }
         .signatory-item { flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid #dbeafe; border-radius: 6px; background: white; }
         .signatory-label { display: block; margin-bottom: 2px; color: var(--primary); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
@@ -119,6 +119,9 @@
     <div class="account-bar">
         @auth
             <span>Signed in as {{ auth()->user()->name }}</span>
+            @if (auth()->user()->is_admin && auth()->user()->approval_status === 'approved')
+                <a href="{{ route('admin.settings.index') }}">Settings</a>
+            @endif
             <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Log out</button></form>
         @else
             <a href="{{ route('login') }}">Sign in</a>
@@ -139,16 +142,20 @@
         <span class="announcement-badge">Announcement</span>
         <h2 class="announcement-title">Box B Signatory Reference</h2>
         <p class="announcement-text">
-            Please ensure the following Budget Division signatory details are accurately indicated in Section B of your ORS forms:
+            {{ $announcement->announcement }}
         </p>
         <div class="signatory-notice">
             <div class="signatory-item">
                 <span class="signatory-label">Chief of Budget</span>
-                <span class="signatory-value">[BUDGET CHIEF NAME]</span>
+                <span class="signatory-value">{{ $announcement->budget_chief }}</span>
             </div>
             <div class="signatory-item">
                 <span class="signatory-label">Designation</span>
-                <span class="signatory-value">Chief Administrative Officer</span>
+                <span class="signatory-value">{{ $announcement->designation }}</span>
+            </div>
+            <div class="signatory-item">
+                <span class="signatory-label">Effectivity date</span>
+                <span class="signatory-value">{{ $announcement->effectivity_date?->format('F j, Y') ?? 'Not set' }}</span>
             </div>
         </div>
     </section>

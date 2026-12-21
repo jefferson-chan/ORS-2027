@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\HomeAnnouncement;
 use App\Models\LookupSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class LookupSettingController extends Controller
     public function index(): View
     {
         return view('admin.settings', [
+            'announcement' => HomeAnnouncement::current(),
             'settings' => LookupSetting::query()
                 ->orderBy('category')
                 ->orderBy('sort_order')

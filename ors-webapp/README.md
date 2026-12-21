@@ -79,6 +79,8 @@ Replace the example email with the registered account's email. The command appro
 
 Lookup values are managed at `/admin/settings` and stored in the `lookup_settings` table. Checklist definitions are managed at `/admin/checklists`, stored in the `ors_checklists` table, and populate the transaction selector and checklist preview. Previously imported entries remain in the database, but Google Sheets is no longer used as a lookup source. On the ORS index, each saved record has separate **ORS + Checklist** and **Checklist A4** print controls. The combined print produces three ORS copies followed by the A4 checklist; inactive checklist types remain available for existing records.
 
+Administrators can also edit the homepage Box B announcement, Budget Chief name, designation, and effectivity date at `/admin/settings`. The date may be left blank until known. These are reference details on the homepage and do not change existing ORS records.
+
 ### MySQL configuration
 
 In Laravel Cloud, set these as **server-side environment variables** for the web app. Never place the DB username/password in Blade, JavaScript, or a committed `.env` file.

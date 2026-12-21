@@ -15,7 +15,7 @@
         .card { margin-bottom: 16px; }
         .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         label { display: block; margin: 10px 0 5px; font-weight: 650; }
-        input, select { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+        input, select, textarea { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
         button { margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 7px; background: #0f766e; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
         .danger { background: #b91c1c; }
         .bulk-controls { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 14px; border-radius: 8px; background: #f8fafc; }
@@ -33,11 +33,26 @@
 <body>
 <main>
     <header>
-        <h1>ORS lookup settings</h1>
-        <nav><a href="{{ route('admin.checklists.index') }}">Checklists</a><a href="{{ route('admin.users.index') }}">User approvals</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
+        <h1>ORS settings</h1>
+        <nav><a href="{{ route('home') }}">Home</a><a href="{{ route('admin.checklists.index') }}">Checklists</a><a href="{{ route('admin.users.index') }}">User approvals</a><a href="{{ route('ors.index') }}">ORS index</a></nav>
     </header>
     @if (session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="notice" style="background:#fee2e2;color:#991b1b">{{ implode(' ', $errors->all()) }}</div>@endif
+
+    <section class="card">
+        <h2>Home announcement: Box B signatory</h2>
+        <form method="post" action="{{ route('admin.announcement.update') }}">
+            @csrf @method('PUT')
+            <label for="announcement">Announcement</label>
+            <textarea id="announcement" name="announcement" rows="3" maxlength="5000" required>{{ old('announcement', $announcement->announcement) }}</textarea>
+            <div class="grid">
+                <div><label for="budget_chief">Budget Chief name</label><input id="budget_chief" name="budget_chief" value="{{ old('budget_chief', $announcement->budget_chief) }}" maxlength="255" required></div>
+                <div><label for="designation">Designation</label><input id="designation" name="designation" value="{{ old('designation', $announcement->designation) }}" maxlength="255" required></div>
+                <div><label for="effectivity_date">Effectivity date</label><input id="effectivity_date" name="effectivity_date" type="date" value="{{ old('effectivity_date', $announcement->effectivity_date?->format('Y-m-d')) }}"></div>
+            </div>
+            <button type="submit">Save announcement</button>
+        </form>
+    </section>
 
     <section class="card">
         <h2>Add lookup value</h2>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\HomeAnnouncementController;
 use App\Http\Controllers\Admin\LookupSettingController;
 use App\Http\Controllers\Admin\OrsChecklistController;
 use App\Http\Controllers\Admin\UserApprovalController;
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'approved'])->group(function (): void {
         Route::post('/checklists', [OrsChecklistController::class, 'store'])->name('checklists.store');
         Route::put('/checklists/{checklist}', [OrsChecklistController::class, 'update'])->name('checklists.update');
         Route::get('/settings', [LookupSettingController::class, 'index'])->name('settings.index');
+        Route::put('/settings/announcement', [HomeAnnouncementController::class, 'update'])->name('announcement.update');
         Route::get('/settings/{category}/template', [LookupSettingController::class, 'template'])
             ->whereIn('category', ['office', 'rc', 'pap', 'uacs'])
             ->name('settings.template');

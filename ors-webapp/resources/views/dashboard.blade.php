@@ -109,7 +109,7 @@
             <input type="hidden" name="office" value="{{ $filters['office'] ?? '' }}">
             <input type="hidden" name="pap" value="{{ $filters['pap'] ?? '' }}">
             <input type="hidden" name="document_type" value="{{ $filters['document_type'] ?? '' }}">
-            <button type="submit" class="button export">Export summary and filtered CSV</button>
+            <button type="submit" class="button export">Export summary and filtered Excel</button>
         </form>
 
         <div class="table-wrap" style="margin-top: 1rem;">

@@ -54,10 +54,10 @@
 <body>
 <main class="container no-print">
     <div class="top-bar">
-        <div><h1>GASS-OFFICE Bulk Upload</h1><p>Upload GASS transaction records in bulk using a CSV file.</p></div>
+        <div><h1>GASS-OFFICE Bulk Upload</h1><p>Upload GASS transaction records in bulk using an Excel or CSV file.</p></div>
         <div class="actions">
             <a class="btn btn-back" href="{{ route('ors.index') }}">Back to ORS</a>
-            <a class="btn" href="{{ route('ors.gass.template') }}">Download Template (.csv)</a>
+            <a class="btn" href="{{ route('ors.gass.template') }}">Download Template (.xlsx)</a>
             @if ($uploadBatchRecords->isNotEmpty())
                 <a class="btn btn-print" href="{{ route('ors.gass', ['printChecklists' => 1]) }}">Print Uploaded Batch ({{ $uploadBatchRecords->count() }})</a>
             @endif
@@ -74,9 +74,10 @@
 
     <form class="upload-panel" method="post" action="{{ route('ors.gass.import') }}" enctype="multipart/form-data">
         @csrf
-        <div><label for="gass-file">GASS CSV template</label><input id="gass-file" name="file" type="file" accept=".csv,text/csv" required></div>
-        <button class="btn btn-upload" type="submit">Upload CSV</button>
+        <div><label for="gass-file">GASS spreadsheet</label><input id="gass-file" name="file" type="file" accept=".xlsx,.csv,.txt" required></div>
+        <button class="btn btn-upload" type="submit">Upload spreadsheet</button>
     </form>
+    <p>Enter PAP and UACS codes as text in the Excel template. For CSV files, import those columns as text in your spreadsheet application before editing.</p>
 
     <div class="summary"><span><b>Showing:</b> GASS transactions</span><span><b>Total checklists:</b> {{ $records->count() }}</span></div>
     <div class="table-wrap">

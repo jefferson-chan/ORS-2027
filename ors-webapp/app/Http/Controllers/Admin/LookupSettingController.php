@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\HomeAnnouncement;
 use App\Models\LookupSetting;
+use App\Services\SpreadsheetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LookupSettingController extends Controller
 {
+    public function __construct(private SpreadsheetService $spreadsheets) {}
+
     public function index(): View
     {
         return view('admin.settings', [
@@ -32,6 +35,10 @@ class LookupSettingController extends Controller
     public function template(string $category): StreamedResponse
     {
         $definition = $this->categoryDefinition($category);
+
+        if (in_array($category, ['pap', 'uacs'], true)) {
+            return $this->spreadsheets->download([$definition['headers']], strtoupper($category).'_Template.xlsx', ['A']);
+        }
 
         return response()->streamDownload(function () use ($definition): void {
             $output = fopen('php://output', 'w');
@@ -55,113 +62,99 @@ class LookupSettingController extends Controller
     {
         $definition = $this->categoryDefinition($category);
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
         ]);
 
-        $handle = fopen($request->file('file')->getRealPath(), 'r');
-        if ($handle === false) {
-            throw new \RuntimeException('Unable to read the uploaded CSV file.');
+        $rows = [];
+        $errors = [];
+        $seenCodes = [];
+        $rowNumber = 0;
+        $headerMap = [];
+        foreach ($this->spreadsheets->rows($request->file('file'), in_array($category, ['pap', 'uacs'], true) ? ['code'] : []) as $columns) {
+            $rowNumber++;
+            if ($rowNumber === 1) {
+                $headers = $columns;
+                $headerMap = [];
+                foreach ($headers as $index => $header) {
+                    $normalized = strtolower(trim(ltrim((string) $header, "\xEF\xBB\xBF")));
+                    if ($normalized !== '') {
+                        if (array_key_exists($normalized, $headerMap)) {
+                            throw ValidationException::withMessages(['file' => "The spreadsheet contains a duplicate column: {$header}."]);
+                        }
+                        $headerMap[$normalized] = $index;
+                    }
+                }
+
+                $missingHeaders = array_values(array_filter(
+                    $definition['headers'],
+                    fn (string $header): bool => ! array_key_exists(strtolower($header), $headerMap),
+                ));
+                if ($missingHeaders !== []) {
+                    throw ValidationException::withMessages([
+                        'file' => 'Missing spreadsheet columns: '.implode(', ', $missingHeaders).'.',
+                    ]);
+                }
+
+                continue;
+            }
+            if (count(array_filter($columns, static fn ($value): bool => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+
+            $value = static function (string $header) use ($columns, $headerMap): string {
+                return trim((string) ($columns[$headerMap[strtolower($header)]] ?? ''));
+            };
+            $row = [
+                'code' => $value($definition['headers'][0]),
+                'label' => $value($definition['headers'][1]),
+                'sub_value' => $definition['hasOfficeFields'] ? $value($definition['headers'][2]) : '',
+                'incharge' => $definition['hasOfficeFields'] ? $value($definition['headers'][3]) : '',
+            ];
+            $validator = Validator::make($row, [
+                'code' => array_merge(['required', 'string', 'max:150'], in_array($category, ['pap', 'uacs'], true) ? [SpreadsheetService::codeRule()] : []),
+                'label' => ['required', 'string', 'max:255'],
+                'sub_value' => ['nullable', 'string', 'max:255'],
+                'incharge' => ['nullable', 'string', 'max:255'],
+            ]);
+
+            if ($validator->fails()) {
+                foreach ($validator->errors()->all() as $error) {
+                    $errors[] = "Row {$rowNumber}: {$error}";
+                }
+
+                continue;
+            }
+
+            if (isset($seenCodes[$row['code']])) {
+                $errors[] = "Row {$rowNumber}: duplicate code '{$row['code']}'.";
+
+                continue;
+            }
+
+            $seenCodes[$row['code']] = true;
+            $rows[] = $row;
+        }
+        if ($rows === [] && $errors === []) {
+            $errors[] = 'The uploaded spreadsheet contains no data rows.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages(['file' => implode(' ', $errors)]);
         }
 
-        try {
-            if (fread($handle, 3) !== "\xEF\xBB\xBF" && fseek($handle, 0) !== 0) {
-                throw new \RuntimeException('Unable to rewind the uploaded CSV file.');
+        DB::transaction(function () use ($rows, $category): void {
+            foreach ($rows as $sortOrder => $row) {
+                LookupSetting::query()->updateOrCreate(
+                    ['category' => $category, 'code' => $row['code']],
+                    [
+                        'label' => $row['label'],
+                        'sub_value' => $row['sub_value'],
+                        'incharge' => $row['incharge'],
+                        'is_active' => true,
+                        'sort_order' => $sortOrder,
+                    ],
+                );
             }
-
-            $headers = fgetcsv($handle, null, ',', '"', '');
-            if (! is_array($headers)) {
-                throw ValidationException::withMessages(['file' => 'The uploaded CSV is empty.']);
-            }
-
-            $headerMap = [];
-            foreach ($headers as $index => $header) {
-                $normalized = strtolower(trim(ltrim((string) $header, "\xEF\xBB\xBF")));
-                if ($normalized !== '') {
-                    if (array_key_exists($normalized, $headerMap)) {
-                        throw ValidationException::withMessages(['file' => "The CSV contains a duplicate column: {$header}."]);
-                    }
-                    $headerMap[$normalized] = $index;
-                }
-            }
-
-            $missingHeaders = array_values(array_filter(
-                $definition['headers'],
-                fn (string $header): bool => ! array_key_exists(strtolower($header), $headerMap),
-            ));
-            if ($missingHeaders !== []) {
-                throw ValidationException::withMessages([
-                    'file' => 'Missing CSV columns: '.implode(', ', $missingHeaders).'.',
-                ]);
-            }
-
-            $rows = [];
-            $errors = [];
-            $seenCodes = [];
-            $rowNumber = 1;
-            while (($columns = fgetcsv($handle, null, ',', '"', '')) !== false) {
-                $rowNumber++;
-                if (count(array_filter($columns, static fn ($value): bool => trim((string) $value) !== '')) === 0) {
-                    continue;
-                }
-
-                $value = static function (string $header) use ($columns, $headerMap): string {
-                    return trim((string) ($columns[$headerMap[strtolower($header)]] ?? ''));
-                };
-                $row = [
-                    'code' => $value($definition['headers'][0]),
-                    'label' => $value($definition['headers'][1]),
-                    'sub_value' => $definition['hasOfficeFields'] ? $value($definition['headers'][2]) : '',
-                    'incharge' => $definition['hasOfficeFields'] ? $value($definition['headers'][3]) : '',
-                ];
-                $validator = Validator::make($row, [
-                    'code' => ['required', 'string', 'max:150'],
-                    'label' => ['required', 'string', 'max:255'],
-                    'sub_value' => ['nullable', 'string', 'max:255'],
-                    'incharge' => ['nullable', 'string', 'max:255'],
-                ]);
-
-                if ($validator->fails()) {
-                    foreach ($validator->errors()->all() as $error) {
-                        $errors[] = "Row {$rowNumber}: {$error}";
-                    }
-
-                    continue;
-                }
-
-                if (isset($seenCodes[$row['code']])) {
-                    $errors[] = "Row {$rowNumber}: duplicate code '{$row['code']}'.";
-
-                    continue;
-                }
-
-                $seenCodes[$row['code']] = true;
-                $rows[] = $row;
-            }
-
-            if ($rows === [] && $errors === []) {
-                $errors[] = 'The uploaded CSV contains no data rows.';
-            }
-            if ($errors !== []) {
-                throw ValidationException::withMessages(['file' => implode(' ', $errors)]);
-            }
-
-            DB::transaction(function () use ($rows, $category): void {
-                foreach ($rows as $sortOrder => $row) {
-                    LookupSetting::query()->updateOrCreate(
-                        ['category' => $category, 'code' => $row['code']],
-                        [
-                            'label' => $row['label'],
-                            'sub_value' => $row['sub_value'],
-                            'incharge' => $row['incharge'],
-                            'is_active' => true,
-                            'sort_order' => $sortOrder,
-                        ],
-                    );
-                }
-            });
-        } finally {
-            fclose($handle);
-        }
+        });
 
         return redirect()->route('admin.settings.index')
             ->with('success', count($rows).' '.$definition['title'].' imported. Existing matching codes were updated.');
@@ -171,7 +164,7 @@ class LookupSettingController extends Controller
     {
         $validated = $request->validate([
             'category' => ['required', Rule::in(['office', 'rc', 'pap', 'uacs'])],
-            'code' => [Rule::requiredIf(in_array($request->input('category'), ['office', 'rc', 'pap', 'uacs'], true)), 'nullable', 'string', 'max:150'],
+            'code' => array_merge([Rule::requiredIf(in_array($request->input('category'), ['office', 'rc', 'pap', 'uacs'], true)), 'nullable', 'string', 'max:150'], in_array($request->input('category'), ['pap', 'uacs'], true) ? [SpreadsheetService::codeRule()] : []),
             'label' => ['required', 'string', 'max:255'],
             'sub_value' => ['nullable', 'string', 'max:255'],
             'incharge' => ['nullable', 'string', 'max:255'],
@@ -193,7 +186,7 @@ class LookupSettingController extends Controller
     public function update(Request $request, LookupSetting $setting): RedirectResponse
     {
         $validated = $request->validate([
-            'code' => ['nullable', 'string', 'max:150'],
+            'code' => array_merge(['nullable', 'string', 'max:150'], in_array($setting->category, ['pap', 'uacs'], true) ? [SpreadsheetService::codeRule()] : []),
             'label' => ['required', 'string', 'max:255'],
             'sub_value' => ['nullable', 'string', 'max:255'],
             'incharge' => ['nullable', 'string', 'max:255'],

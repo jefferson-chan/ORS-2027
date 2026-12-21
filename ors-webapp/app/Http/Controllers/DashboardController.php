@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrsRecord;
+use App\Services\SpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -11,6 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DashboardController extends Controller
 {
+    public function __construct(private SpreadsheetService $spreadsheets) {}
+
     public function index(Request $request): View
     {
         $filters = $this->validatedFilters($request);
@@ -46,43 +49,28 @@ class DashboardController extends Controller
             'pap', 'object_code', 'amount', 'activity_code', 'serial_no', 'fund_cluster', 'date_created',
         ];
 
-        return response()->streamDownload(function () use ($filters, $summary, $records, $headers, $columns): void {
-            $output = fopen('php://output', 'w');
-            if ($output === false) {
-                throw new \RuntimeException('Unable to open the CSV output stream.');
+        $rows = [
+            ['Transactional Documents Summary'],
+            ['Transactions', (int) $summary->transaction_count],
+            ['Total Amount', (float) $summary->total_amount],
+            ['Office Filter', $filters['office'] ?? 'All Offices'],
+            ['PAP Filter', $filters['pap'] ?? 'All PAPs'],
+            ['Document Type Filter', $filters['document_type'] ?? 'All Document Types'],
+            [],
+            $headers,
+        ];
+        foreach ($records as $record) {
+            $row = [];
+            foreach ($columns as $column) {
+                $value = $record->{$column};
+                $row[] = $value instanceof \DateTimeInterface
+                    ? $value->format('Y-m-d H:i:s')
+                    : ($column === 'amount' ? (float) $value : $value);
             }
+            $rows[] = $row;
+        }
 
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Transactional Documents Summary']);
-            fputcsv($output, ['Transactions', (int) $summary->transaction_count]);
-            fputcsv($output, ['Total Amount', number_format((float) $summary->total_amount, 2, '.', '')]);
-            fputcsv($output, ['Office Filter', $filters['office'] ?? 'All Offices']);
-            fputcsv($output, ['PAP Filter', $filters['pap'] ?? 'All PAPs']);
-            fputcsv($output, ['Document Type Filter', $filters['document_type'] ?? 'All Document Types']);
-            fputcsv($output, ['']);
-            fputcsv($output, $headers);
-
-            foreach ($records as $record) {
-                $row = [];
-                foreach ($columns as $column) {
-                    $value = $record->{$column};
-                    if ($value instanceof \DateTimeInterface) {
-                        $value = $value->format('Y-m-d H:i:s');
-                    }
-                    $value = (string) ($value ?? '');
-                    if (preg_match('/^[\s]*[=+\-@]/u', $value) === 1) {
-                        $value = "'".$value;
-                    }
-                    $row[] = $value;
-                }
-
-                fputcsv($output, $row);
-            }
-
-            fclose($output);
-        }, 'Transactional_Documents_'.now()->format('Ymd_His').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $this->spreadsheets->download($rows, 'Transactional_Documents_'.now()->format('Ymd_His').'.xlsx', ['G', 'H', 'L']);
     }
 
     private function validatedFilters(Request $request): array

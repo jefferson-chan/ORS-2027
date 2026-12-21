@@ -6,6 +6,10 @@ use App\Models\LookupSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Tests\TestCase;
 
 class LookupSettingImportTest extends TestCase
@@ -24,8 +28,6 @@ class LookupSettingImportTest extends TestCase
         foreach ([
             'office' => 'RCAcr,RCDescription,RCCode2,Incharge',
             'rc' => 'RCAcr,RCDescription,RCCode2,Incharge',
-            'pap' => 'Code,Name',
-            'uacs' => 'Code,Name',
         ] as $category => $headers) {
             $response = $this->get(route('admin.settings.template', $category))
                 ->assertOk()
@@ -34,6 +36,17 @@ class LookupSettingImportTest extends TestCase
             $this->assertStringContainsString($headers, $response->streamedContent());
             $settingsPage->assertSee(route('admin.settings.template', $category), false)
                 ->assertSee(route('admin.settings.import', $category), false);
+        }
+
+        foreach (['pap', 'uacs'] as $category) {
+            $response = $this->get(route('admin.settings.template', $category))
+                ->assertOk()
+                ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            $file = UploadedFile::fake()->createWithContent('template.xlsx', $response->streamedContent());
+            $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+            $this->assertSame('Code', $sheet->getCell('A1')->getValue());
+            $this->assertSame('Name', $sheet->getCell('B1')->getValue());
+            $this->assertSame(NumberFormat::FORMAT_TEXT, $sheet->getStyle('A')->getNumberFormat()->getFormatCode());
         }
     }
 
@@ -109,5 +122,38 @@ class LookupSettingImportTest extends TestCase
             'label' => 'Original Name',
         ]);
         $this->assertDatabaseCount('lookup_settings', 1);
+    }
+
+    public function test_excel_lookup_codes_preserve_text_and_reject_numeric_or_scientific_values(): void
+    {
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]));
+
+        foreach (['pap', 'uacs'] as $category) {
+            $content = $this->get(route('admin.settings.template', $category))->streamedContent();
+            $file = UploadedFile::fake()->createWithContent('template.xlsx', $content);
+            $workbook = (new Xlsx)->load($file->getRealPath());
+            $sheet = $workbook->getActiveSheet();
+            $sheet->setCellValueExplicit('A2', '00123456789012345678', DataType::TYPE_STRING);
+            $sheet->setCellValue('B2', 'Valid code');
+            (new XlsxWriter($workbook))->save($file->getRealPath());
+
+            $this->post(route('admin.settings.import', $category), ['file' => $file])
+                ->assertRedirect(route('admin.settings.index'))->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('lookup_settings', ['category' => $category, 'code' => '00123456789012345678']);
+
+            $sheet->setCellValueExplicit('A3', 123456789, DataType::TYPE_NUMERIC);
+            $sheet->setCellValue('B3', 'Numeric code');
+            (new XlsxWriter($workbook))->save($file->getRealPath());
+            $this->post(route('admin.settings.import', $category), ['file' => $file])
+                ->assertSessionHasErrors(['file']);
+            $this->assertDatabaseMissing('lookup_settings', ['category' => $category, 'code' => '123456789']);
+        }
+
+        $this->post(route('admin.settings.import', 'pap'), [
+            'file' => UploadedFile::fake()->createWithContent('pap.csv', "Code,Name\n3.104E+14,Invalid\n"),
+        ])->assertSessionHasErrors(['file']);
+        $this->post(route('admin.settings.store'), [
+            'category' => 'uacs', 'code' => '5.02E+9', 'label' => 'Invalid',
+        ])->assertSessionHasErrors(['code']);
     }
 }

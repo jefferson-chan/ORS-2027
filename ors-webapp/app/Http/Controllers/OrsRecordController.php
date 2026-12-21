@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\OrsRecord;
 use App\Services\OrsLookupService;
+use App\Services\SpreadsheetService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrsRecordController extends Controller
 {
-    public function __construct(private OrsLookupService $lookups) {}
+    public function __construct(private OrsLookupService $lookups, private SpreadsheetService $spreadsheets) {}
 
     public function index(Request $request): View
     {
@@ -101,152 +102,113 @@ class OrsRecordController extends Controller
             '01101101', 'Subsidy', 'CURRENT', 'MOOE',
         ];
 
-        return response()->streamDownload(function () use ($headers, $sample): void {
-            $output = fopen('php://output', 'w');
-            if ($output === false) {
-                throw new \RuntimeException('Unable to open the CSV output stream.');
-            }
-
-            fwrite($output, "\xEF\xBB\xBF");
-            $writeRow = static function (array $row, bool $protectNumericCodes = false) use ($output): void {
-                $cells = array_map(static function (string $value, int $index) use ($protectNumericCodes): string {
-                    if ($protectNumericCodes && in_array($index, [4, 5, 13], true) && $value !== '') {
-                        $value = '="'.$value.'"';
-                    }
-
-                    return '"'.str_replace('"', '""', $value).'"';
-                }, $row, array_keys($row));
-
-                if (fwrite($output, implode(',', $cells)."\r\n") === false) {
-                    throw new \RuntimeException('Unable to write the GASS CSV template.');
-                }
-            };
-
-            $writeRow($headers);
-            $writeRow($sample, true);
-            fclose($output);
-        }, 'GASS_ORS_Template.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $this->spreadsheets->download([$headers, $sample], 'GASS_ORS_Template.xlsx', ['E', 'F', 'N']);
     }
 
     public function importGass(Request $request): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
         ]);
 
-        $handle = fopen($request->file('file')->getRealPath(), 'r');
-        if ($handle === false) {
-            throw new \RuntimeException('Unable to read the uploaded CSV file.');
-        }
-
-        try {
-            if (fread($handle, 3) !== "\xEF\xBB\xBF" && fseek($handle, 0) !== 0) {
-                throw new \RuntimeException('Unable to rewind the uploaded CSV file.');
-            }
-
-            $headers = fgetcsv($handle);
-            if (! is_array($headers)) {
-                throw ValidationException::withMessages(['file' => 'The uploaded CSV is empty.']);
-            }
-
-            $headerMap = [];
-            foreach ($headers as $index => $header) {
-                $normalized = strtolower(trim(ltrim((string) $header, "\xEF\xBB\xBF")));
-                if ($normalized !== '') {
-                    $headerMap[$normalized] = $index;
-                }
-            }
-
-            $requiredHeaders = [
-                'payee', 'rc code', 'office', 'particulars', 'mfo/pap', 'uacs code',
-                'amount', 'activity code', 'head incharge', 'head position',
-                'budget chief', 'designation', 'serial no', 'fund cluster',
-                'transaction type', 'allotment type', 'expense class',
-            ];
-            $missingHeaders = array_values(array_diff($requiredHeaders, array_keys($headerMap)));
-            if ($missingHeaders !== []) {
-                throw ValidationException::withMessages([
-                    'file' => 'Missing CSV columns: '.implode(', ', $missingHeaders).'.',
-                ]);
-            }
-
-            $rows = [];
-            $errors = [];
-            $rowNumber = 1;
-            while (($columns = fgetcsv($handle)) !== false) {
-                $rowNumber++;
-                if (count(array_filter($columns, static fn ($value) => trim((string) $value) !== '')) === 0) {
-                    continue;
-                }
-
-                $value = static function (string $header) use ($columns, $headerMap): string {
-                    $value = trim((string) ($columns[$headerMap[$header]] ?? ''));
-
-                    return preg_replace('/^="(.*)"$/', '$1', $value) ?? $value;
-                };
-                $row = [
-                    'payee' => $value('payee'),
-                    'rc_code' => $value('rc code'),
-                    'office' => $value('office'),
-                    'particulars' => $value('particulars'),
-                    'pap' => $value('mfo/pap'),
-                    'object_code' => $value('uacs code'),
-                    'amount' => str_replace(',', '', $value('amount')),
-                    'activity_code' => $value('activity code'),
-                    'head_incharge' => $value('head incharge'),
-                    'head_position' => $value('head position'),
-                    'budget_chief' => $value('budget chief'),
-                    'designation' => $value('designation'),
-                    'serial_no' => $value('serial no'),
-                    'fund_cluster' => $value('fund cluster'),
-                    'transaction_type' => $value('transaction type'),
-                    'allotment_class' => $value('allotment type'),
-                    'expense_class' => $value('expense class'),
-                ];
-                $validator = Validator::make($row, [
-                    'payee' => ['required', 'string', 'max:255'],
-                    'rc_code' => ['required', 'string', 'max:100'],
-                    'office' => ['required', 'string', 'max:255'],
-                    'particulars' => ['required', 'string', 'max:10000'],
-                    'pap' => ['required', 'string', 'max:255'],
-                    'object_code' => ['nullable', 'string', 'max:100'],
-                    'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
-                    'activity_code' => ['required', 'string', 'max:100'],
-                    'head_incharge' => ['required', 'string', 'max:255'],
-                    'head_position' => ['required', 'string', 'max:255'],
-                    'budget_chief' => ['required', 'string', 'max:255'],
-                    'designation' => ['required', 'string', 'max:255'],
-                    'serial_no' => ['nullable', 'string', 'max:100'],
-                    'fund_cluster' => ['nullable', 'string', 'max:100'],
-                    'transaction_type' => ['nullable', 'string', 'max:150'],
-                    'allotment_class' => ['nullable', 'string', 'max:100'],
-                    'expense_class' => ['nullable', 'string', 'max:100'],
-                ]);
-
-                if ($validator->fails()) {
-                    foreach ($validator->errors()->all() as $message) {
-                        $errors[] = "CSV row {$rowNumber}: {$message}";
+        $rows = [];
+        $errors = [];
+        $rowNumber = 0;
+        $headerMap = [];
+        foreach ($this->spreadsheets->rows($request->file('file'), ['mfo/pap', 'uacs code']) as $columns) {
+            $rowNumber++;
+            if ($rowNumber === 1) {
+                $headers = $columns;
+                $headerMap = [];
+                foreach ($headers as $index => $header) {
+                    $normalized = strtolower(trim(ltrim((string) $header, "\xEF\xBB\xBF")));
+                    if ($normalized !== '') {
+                        $headerMap[$normalized] = $index;
                     }
-
-                    continue;
                 }
 
-                $rows[] = $validator->validated();
-                if (count($rows) > 500) {
-                    throw ValidationException::withMessages(['file' => 'Upload no more than 500 records at a time.']);
+                $requiredHeaders = [
+                    'payee', 'rc code', 'office', 'particulars', 'mfo/pap', 'uacs code',
+                    'amount', 'activity code', 'head incharge', 'head position',
+                    'budget chief', 'designation', 'serial no', 'fund cluster',
+                    'transaction type', 'allotment type', 'expense class',
+                ];
+                $missingHeaders = array_values(array_diff($requiredHeaders, array_keys($headerMap)));
+                if ($missingHeaders !== []) {
+                    throw ValidationException::withMessages([
+                        'file' => 'Missing spreadsheet columns: '.implode(', ', $missingHeaders).'.',
+                    ]);
                 }
+
+                continue;
             }
-        } finally {
-            fclose($handle);
+            if (count(array_filter($columns, static fn ($value) => trim((string) $value) !== '')) === 0) {
+                continue;
+            }
+
+            $value = static function (string $header) use ($columns, $headerMap): string {
+                $value = trim((string) ($columns[$headerMap[$header]] ?? ''));
+
+                return preg_replace('/^="(.*)"$/', '$1', $value) ?? $value;
+            };
+            $row = [
+                'payee' => $value('payee'),
+                'rc_code' => $value('rc code'),
+                'office' => $value('office'),
+                'particulars' => $value('particulars'),
+                'pap' => $value('mfo/pap'),
+                'object_code' => $value('uacs code'),
+                'amount' => str_replace(',', '', $value('amount')),
+                'activity_code' => $value('activity code'),
+                'head_incharge' => $value('head incharge'),
+                'head_position' => $value('head position'),
+                'budget_chief' => $value('budget chief'),
+                'designation' => $value('designation'),
+                'serial_no' => $value('serial no'),
+                'fund_cluster' => $value('fund cluster'),
+                'transaction_type' => $value('transaction type'),
+                'allotment_class' => $value('allotment type'),
+                'expense_class' => $value('expense class'),
+            ];
+            $validator = Validator::make($row, [
+                'payee' => ['required', 'string', 'max:255'],
+                'rc_code' => ['required', 'string', 'max:100'],
+                'office' => ['required', 'string', 'max:255'],
+                'particulars' => ['required', 'string', 'max:10000'],
+                'pap' => ['required', 'string', 'max:255', SpreadsheetService::codeRule()],
+                'object_code' => ['nullable', 'string', 'max:100', SpreadsheetService::codeRule()],
+                'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
+                'activity_code' => ['required', 'string', 'max:100'],
+                'head_incharge' => ['required', 'string', 'max:255'],
+                'head_position' => ['required', 'string', 'max:255'],
+                'budget_chief' => ['required', 'string', 'max:255'],
+                'designation' => ['required', 'string', 'max:255'],
+                'serial_no' => ['nullable', 'string', 'max:100'],
+                'fund_cluster' => ['nullable', 'string', 'max:100'],
+                'transaction_type' => ['nullable', 'string', 'max:150'],
+                'allotment_class' => ['nullable', 'string', 'max:100'],
+                'expense_class' => ['nullable', 'string', 'max:100'],
+            ]);
+
+            if ($validator->fails()) {
+                foreach ($validator->errors()->all() as $message) {
+                    $errors[] = "Row {$rowNumber}: {$message}";
+                }
+
+                continue;
+            }
+
+            $rows[] = $validator->validated();
+            if (count($rows) > 500) {
+                throw ValidationException::withMessages(['file' => 'Upload no more than 500 records at a time.']);
+            }
         }
 
         if (! empty($errors)) {
             throw ValidationException::withMessages(['file' => $errors]);
         }
         if ($rows === []) {
-            throw ValidationException::withMessages(['file' => 'The uploaded CSV contains no data rows.']);
+            throw ValidationException::withMessages(['file' => 'The uploaded spreadsheet contains no data rows.']);
         }
 
         $encoderEmail = (string) $request->user()->email;
@@ -285,8 +247,8 @@ class OrsRecordController extends Controller
             'office' => ['required', 'string', 'max:255'],
             'rc_code' => ['required', 'string', 'max:100'],
             'particulars' => ['required', 'string', 'max:10000'],
-            'pap' => ['required', 'string', 'max:255'],
-            'object_code' => ['nullable', 'string', 'max:100'],
+            'pap' => ['required', 'string', 'max:255', SpreadsheetService::codeRule()],
+            'object_code' => ['nullable', 'string', 'max:100', SpreadsheetService::codeRule()],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
             'activity_code' => ['required', 'string', 'max:100'],
             'head_incharge' => ['required', 'string', 'max:255'],
@@ -384,35 +346,18 @@ class OrsRecordController extends Controller
             'expense_class', 'email',
         ];
 
-        return response()->streamDownload(function () use ($records, $headers, $columns) {
-            $output = fopen('php://output', 'w');
-            if ($output === false) {
-                throw new \RuntimeException('Unable to open the CSV output stream.');
+        $rows = [$headers];
+        foreach ($records as $record) {
+            $row = [];
+            foreach ($columns as $column) {
+                $value = $record->{$column};
+                $row[] = $value instanceof \DateTimeInterface
+                    ? $value->format('Y-m-d H:i:s')
+                    : ($column === 'amount' ? (float) $value : $value);
             }
+            $rows[] = $row;
+        }
 
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, $headers);
-
-            foreach ($records as $record) {
-                $row = [];
-                foreach ($columns as $column) {
-                    $value = $record->{$column};
-                    if ($value instanceof \DateTimeInterface) {
-                        $value = $value->format('Y-m-d H:i:s');
-                    }
-                    $value = (string) ($value ?? '');
-                    if (preg_match('/^[\s]*[=+\-@]/u', $value) === 1) {
-                        $value = "'".$value;
-                    }
-                    $row[] = $value;
-                }
-
-                fputcsv($output, $row);
-            }
-
-            fclose($output);
-        }, 'ORS_Records_'.now()->format('Ymd_His').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $this->spreadsheets->download($rows, 'ORS_Records_'.now()->format('Ymd_His').'.xlsx', ['F', 'G', 'P']);
     }
 }

@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Tests\TestCase;
 
 class OrsRecordTest extends TestCase
@@ -201,7 +205,7 @@ class OrsRecordTest extends TestCase
             'id_no' => 'ORS-DASH01',
             'payee' => 'Matching Office Transaction',
             'office' => 'Finance Office',
-            'pap' => 'PAP-01',
+            'pap' => '0310400100001000',
             'amount' => '125.50',
             'transaction_type' => 'Purchase Order',
             'submission_id' => (string) Str::uuid(),
@@ -211,7 +215,7 @@ class OrsRecordTest extends TestCase
             'id_no' => 'ORS-DASH02',
             'payee' => 'Different Document Type',
             'office' => 'Finance Office',
-            'pap' => 'PAP-01',
+            'pap' => '0310400100001000',
             'amount' => '50.00',
             'transaction_type' => 'Payment Voucher',
             'submission_id' => (string) Str::uuid(),
@@ -221,7 +225,7 @@ class OrsRecordTest extends TestCase
             'id_no' => 'ORS-DASH03',
             'payee' => 'Different Office',
             'office' => 'Operations Office',
-            'pap' => 'PAP-01',
+            'pap' => '0310400100001000',
             'amount' => '75.00',
             'transaction_type' => 'Purchase Order',
             'submission_id' => (string) Str::uuid(),
@@ -229,7 +233,7 @@ class OrsRecordTest extends TestCase
 
         $filters = [
             'office' => 'Finance Office',
-            'pap' => 'PAP-01',
+            'pap' => '0310400100001000',
             'document_type' => 'Purchase Order',
         ];
         $this->get(route('dashboard', $filters))
@@ -241,13 +245,16 @@ class OrsRecordTest extends TestCase
 
         $export = $this->get(route('dashboard.export', $filters))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $csv = $export->streamedContent();
-        $this->assertStringContainsString('Transactions,1', $csv);
-        $this->assertStringContainsString('"Total Amount",125.50', $csv);
-        $this->assertStringContainsString('Matching Office Transaction', $csv);
-        $this->assertStringNotContainsString('Different Document Type', $csv);
-        $this->assertStringNotContainsString('Different Office', $csv);
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = UploadedFile::fake()->createWithContent('export.xlsx', $export->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(1, $sheet->getCell('B2')->getValue());
+        $this->assertSame(125.5, $sheet->getCell('B3')->getValue());
+        $this->assertSame('Matching Office Transaction', $sheet->getCell('B9')->getValue());
+        $this->assertSame('0310400100001000', $sheet->getCell('G9')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G9')->getDataType());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('H9')->getDataType());
+        $this->assertSame(9, $sheet->getHighestDataRow());
     }
 
     public function test_database_lookups_populate_options_without_contacting_google_sheets(): void
@@ -408,17 +415,23 @@ class OrsRecordTest extends TestCase
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));
     }
 
-    public function test_gass_template_download_and_csv_upload_use_gass_ids(): void
+    public function test_gass_template_download_and_excel_upload_use_gass_ids(): void
     {
         $template = $this->get(route('ors.gass.template'))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $csv = $template->streamedContent();
-        $this->assertStringContainsString('"Payee","RC Code","Office","Particulars"', $csv);
-        $this->assertStringContainsString('"=""310400100018000"""', $csv);
-        $this->assertStringContainsString('"=""01101101"""', $csv);
-        $this->assertStringNotContainsString('"Date"', $csv);
-        $csv = str_replace('"FS-GASS","","Payment for GASS Subsidy"', '"FS-GASS","GASS Office","Payment for GASS Subsidy"', $csv);
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = UploadedFile::fake()->createWithContent('gass.xlsx', $template->streamedContent());
+        $spreadsheet = (new Xlsx)->load($file->getRealPath());
+        $sheet = $spreadsheet->getActiveSheet();
+        $this->assertSame('Payee', $sheet->getCell('A1')->getValue());
+        $this->assertSame('310400100018000', $sheet->getCell('E2')->getValue());
+        $this->assertSame('01101101', $sheet->getCell('N2')->getValue());
+        foreach (['E', 'F', 'N'] as $column) {
+            $this->assertSame(NumberFormat::FORMAT_TEXT, $sheet->getStyle($column)->getNumberFormat()->getFormatCode());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell($column.'2')->getDataType());
+        }
+        $sheet->setCellValue('C2', 'GASS Office');
+        (new XlsxWriter($spreadsheet))->save($file->getRealPath());
 
         OrsRecord::create([
             'id_no' => 'GASS-OLD001',
@@ -443,7 +456,7 @@ class OrsRecordTest extends TestCase
 
         $uploadStartedAt = now()->subSeconds(2);
         $this->post(route('ors.gass.import'), [
-            'file' => UploadedFile::fake()->createWithContent('gass.csv', $csv),
+            'file' => $file,
         ])->assertRedirect(route('ors.gass', ['printChecklists' => 1]))
             ->assertSessionHas('success', 'Uploaded 1 GASS records.');
 
@@ -480,6 +493,58 @@ class OrsRecordTest extends TestCase
             ->assertSee('Receiving Control #:')
             ->assertSee('GASS-00002')
             ->assertSee('data=GASS-00002', false);
+    }
+
+    public function test_gass_csv_upload_preserves_codes_and_rejects_scientific_notation_atomically(): void
+    {
+        $headers = "Payee,RC Code,Office,Particulars,MFO/PAP,UACS Code,Amount,Activity Code,Head Incharge,Head Position,Budget Chief,Designation,Serial No,Fund Cluster,Transaction Type,Allotment Type,Expense Class\n";
+        $valid = "Payee,RC,Office,Details,00123456789012345678,0005021499000,10,ACT,Head,Director,Chief,Director,,,,,\n";
+        $invalid = "Other,RC,Office,Details,3.104E+14,5.02E+9,10,ACT,Head,Director,Chief,Director,,,,,\n";
+        $this->post(route('ors.gass.import'), [
+            'file' => UploadedFile::fake()->createWithContent('gass.csv', $headers.$valid.$invalid),
+        ])->assertSessionHasErrors(['file']);
+        $this->assertDatabaseCount('ors_records', 0);
+
+        $this->post(route('ors.gass.import'), [
+            'file' => UploadedFile::fake()->createWithContent('gass.csv', $headers.$valid),
+        ])->assertRedirect(route('ors.gass', ['printChecklists' => 1]))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('ors_records', ['pap' => '00123456789012345678', 'object_code' => '0005021499000']);
+        $this->get(route('dashboard'))->assertSee('00123456789012345678')->assertSee('0005021499000');
+        $this->get(route('ors.index'))->assertSee('00123456789012345678')->assertSee('0005021499000');
+    }
+
+    public function test_gass_excel_upload_rejects_numeric_code_cells(): void
+    {
+        $template = $this->get(route('ors.gass.template'));
+        $file = UploadedFile::fake()->createWithContent('template.xlsx', $template->streamedContent());
+        $workbook = (new Xlsx)->load($file->getRealPath());
+        $sheet = $workbook->getActiveSheet();
+        $sheet->setCellValue('C2', 'GASS Office');
+        $sheet->setCellValueExplicit('E2', 310400100018000, DataType::TYPE_NUMERIC);
+        (new XlsxWriter($workbook))->save($file->getRealPath());
+
+        $this->post(route('ors.gass.import'), ['file' => $file])->assertSessionHasErrors(['file']);
+        $this->assertDatabaseCount('ors_records', 0);
+    }
+
+    public function test_manual_entry_rejects_scientific_notation_in_codes(): void
+    {
+        $this->post(route('ors.store'), [
+            'submission_id' => (string) Str::uuid(),
+            'payee' => 'Payee',
+            'office' => 'Office',
+            'rc_code' => 'RC',
+            'particulars' => 'Details',
+            'pap' => '3.104E+14',
+            'object_code' => '5.02E+9',
+            'amount' => '10',
+            'activity_code' => 'ACT',
+            'head_incharge' => 'Head',
+            'head_position' => 'Director',
+            'budget_chief' => 'Chief',
+            'designation' => 'Director',
+        ])->assertSessionHasErrors(['pap', 'object_code']);
+        $this->assertDatabaseCount('ors_records', 0);
     }
 
     public function test_approved_user_email_is_saved_automatically_and_retry_is_safe(): void
@@ -541,8 +606,19 @@ class OrsRecordTest extends TestCase
 
         $exportResponse = $this->get(route('ors.export'))
             ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $this->assertStringContainsString('Sample Payee', $exportResponse->streamedContent());
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = UploadedFile::fake()->createWithContent('export.xlsx', $exportResponse->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame('Sample Payee', $sheet->getCell('B2')->getValue());
+        $this->assertSame('310400100001000', $sheet->getCell('F2')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('F2')->getDataType());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G2')->getDataType());
+        OrsRecord::firstOrFail()->update(['payee' => '=2+2']);
+        $export = $this->get(route('ors.export'));
+        $file = UploadedFile::fake()->createWithContent('export.xlsx', $export->streamedContent());
+        $cell = (new Xlsx)->load($file->getRealPath())->getActiveSheet()->getCell('B2');
+        $this->assertSame('=2+2', $cell->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $cell->getDataType());
 
         $this->post(route('ors.store'), $payload)
             ->assertRedirect(route('ors.index'));

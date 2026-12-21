@@ -69,18 +69,18 @@
             <button type="submit">Add setting</button>
         </form>
     </section>
-    <p class="muted">Office entries use Office abbreviation (RCAcr), Office name (RCDescription), RC code (RCCode2), and Incharge. UACS and MFO/PAP entries use Code || Name.</p>
+    <p class="muted">Office entries use Office abbreviation (RCAcr), Office name (RCDescription), RC code (RCCode2), and Incharge. UACS and MFO/PAP entries use Code || Name. Enter codes as text in the Excel templates. When editing CSV files, import the code column as text to prevent rounding or scientific notation.</p>
 
     @foreach (['office' => 'Office directory', 'rc' => 'Legacy RC mappings', 'pap' => 'MFO/PAP values', 'uacs' => 'UACS object codes'] as $category => $title)
         <section class="card">
             <h2>{{ $title }}</h2>
             <div class="bulk-controls">
-                <a class="template-link" href="{{ route('admin.settings.template', $category) }}">Export CSV template</a>
+                <a class="template-link" href="{{ route('admin.settings.template', $category) }}">Export {{ in_array($category, ['pap', 'uacs'], true) ? 'Excel' : 'CSV' }} template</a>
                 <form method="post" action="{{ route('admin.settings.import', $category) }}" enctype="multipart/form-data">
                     @csrf
                     <div>
-                        <label for="upload-{{ $category }}">Upload CSV</label>
-                        <input id="upload-{{ $category }}" type="file" name="file" accept=".csv,.txt,text/csv" required>
+                        <label for="upload-{{ $category }}">Upload Excel or CSV</label>
+                        <input id="upload-{{ $category }}" type="file" name="file" accept=".xlsx,.csv,.txt" required>
                     </div>
                     <button type="submit">Upload</button>
                 </form>

@@ -16,6 +16,43 @@ class LookupSettingImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_lookup_categories_are_collapsed_and_each_row_has_its_own_actions(): void
+    {
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]));
+        $first = LookupSetting::create([
+            'category' => 'office', 'code' => 'FIN', 'label' => 'Finance', 'is_active' => true,
+        ]);
+        $second = LookupSetting::create([
+            'category' => 'office', 'code' => 'HR', 'label' => 'Human Resources', 'is_active' => false,
+        ]);
+
+        $response = $this->get(route('admin.settings.index'))->assertOk();
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+
+        foreach (['office', 'rc', 'pap', 'uacs'] as $category) {
+            $this->assertSame(1, $xpath->query("//details[@id='category-{$category}' and not(@open)]")->length);
+        }
+        $this->assertSame(1, $xpath->query("//input[@id='search-office' and @data-table='table-office']")->length);
+        foreach ([$first, $second] as $setting) {
+            $id = $setting->id;
+            $this->assertSame(1, $xpath->query("//tr[.//form[@id='update-{$id}'] and .//input[@form='update-{$id}' and @name='code'] and .//input[@form='update-{$id}' and @name='label'] and .//button[text()='Save'] and .//button[text()='Delete']]")->length);
+        }
+        $response->assertSee('Saved: Active')->assertSee('Saved: Inactive');
+
+        $this->put(route('admin.settings.update', $first), [
+            'code' => 'FIN', 'label' => 'Finance updated', 'sub_value' => '01', 'incharge' => 'Officer',
+            'sort_order' => 2, 'is_active' => 0,
+        ])->assertRedirect(route('admin.settings.index'));
+        $this->assertDatabaseHas('lookup_settings', ['id' => $first->id, 'label' => 'Finance updated', 'is_active' => false]);
+        $this->assertDatabaseHas('lookup_settings', ['id' => $second->id, 'label' => 'Human Resources', 'is_active' => false]);
+
+        $this->delete(route('admin.settings.destroy', $second))->assertRedirect(route('admin.settings.index'));
+        $this->assertDatabaseMissing('lookup_settings', ['id' => $second->id]);
+        $this->assertDatabaseHas('lookup_settings', ['id' => $first->id]);
+    }
+
     public function test_administrators_can_download_templates_for_each_lookup_category(): void
     {
         $admin = User::factory()->create([

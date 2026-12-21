@@ -23,9 +23,18 @@
         .bulk-controls label { margin: 0; }
         .bulk-controls input[type="file"] { width: auto; min-height: auto; padding: 7px; }
         .bulk-controls button, .template-link { display: inline-block; margin: 0; padding: 9px 14px; border: 0; border-radius: 7px; background: #0f766e; color: #fff; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        details.card > summary { color: #0f4c5c; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+        details.card[open] > summary { margin-bottom: 16px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 850px; border-collapse: collapse; margin-top: 10px; }
         th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
-        .actions { display: flex; gap: 6px; }.actions form { margin: 0; }.actions button { margin: 0; }
+        td input { min-width: 120px; }
+        .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 200px; }
+        .actions form, .actions label, .actions button { margin: 0; }
+        .actions input { width: auto; min-width: 0; min-height: auto; }
+        .status { font-size: 0.85rem; font-weight: 650; color: #166534; }
+        .status.inactive { color: #991b1b; }
+        .search { max-width: 360px; }
         .notice { margin-bottom: 15px; padding: 10px 12px; border-radius: 7px; background: #dcfce7; color: #166534; }
         .muted { color: #64748b; } @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } table { font-size: 13px; } }
     </style>
@@ -72,11 +81,11 @@
     <p class="muted">Office entries use Office abbreviation (RCAcr), Office name (RCDescription), RC code (RCCode2), and Incharge. UACS and MFO/PAP entries use Code || Name. Enter codes as text in the Excel templates. When editing CSV files, import the code column as text to prevent rounding or scientific notation.</p>
 
     @foreach (['office' => 'Office directory', 'rc' => 'Legacy RC mappings', 'pap' => 'MFO/PAP values', 'uacs' => 'UACS object codes'] as $category => $title)
-        <section class="card">
-            <h2>{{ $title }}</h2>
+        <details class="card" id="category-{{ $category }}">
+            <summary>{{ $title }} ({{ $settings->get($category, collect())->count() }})</summary>
             <div class="bulk-controls">
                 <a class="template-link" href="{{ route('admin.settings.template', $category) }}">Export {{ in_array($category, ['pap', 'uacs'], true) ? 'Excel' : 'CSV' }} template</a>
-                <form method="post" action="{{ route('admin.settings.import', $category) }}" enctype="multipart/form-data">
+                <form method="post" action="{{ route('admin.settings.import', $category) }}#category-{{ $category }}" enctype="multipart/form-data">
                     @csrf
                     <div>
                         <label for="upload-{{ $category }}">Upload Excel or CSV</label>
@@ -86,30 +95,55 @@
                 </form>
                 <span class="muted">Matching codes are updated; other entries are kept.</span>
             </div>
-            @forelse ($settings->get($category, collect()) as $setting)
-                <form method="post" action="{{ route('admin.settings.update', $setting) }}">
-                    @csrf @method('PUT')
-                    <div class="grid">
-                        <div><label for="code-{{ $setting->id }}">{{ in_array($category, ['office', 'rc'], true) ? 'Office abbreviation (RCAcr)' : ($category === 'pap' ? 'PAP Code' : 'Object code') }}</label><input id="code-{{ $setting->id }}" name="code" value="{{ $setting->code }}" maxlength="150"></div>
-                        <div><label for="label-{{ $setting->id }}">{{ in_array($category, ['office', 'rc'], true) ? 'Office name (RCDescription)' : ($category === 'pap' ? 'PAP Name' : 'Object Name') }}</label><input id="label-{{ $setting->id }}" name="label" value="{{ $setting->label }}" maxlength="255" required></div>
-                        @if (in_array($category, ['office', 'rc'], true))
-                            <div><label for="sub-{{ $setting->id }}">RC code (RCCode2)</label><input id="sub-{{ $setting->id }}" name="sub_value" value="{{ $setting->sub_value }}" maxlength="255"></div>
-                            <div><label for="incharge-{{ $setting->id }}">Incharge</label><input id="incharge-{{ $setting->id }}" name="incharge" value="{{ $setting->incharge }}" maxlength="255"></div>
-                        @else
-                            <input type="hidden" name="sub_value" value="">
-                            <input type="hidden" name="incharge" value="">
-                        @endif
-                        <div><label for="sort-{{ $setting->id }}">Sort order</label><input id="sort-{{ $setting->id }}" name="sort_order" type="number" min="0" max="9999" value="{{ $setting->sort_order }}"></div>
-                    </div>
-                    <input type="hidden" name="is_active" value="0">
-                    <label><input type="checkbox" name="is_active" value="1" @checked($setting->is_active) style="width:auto;min-height:auto"> Active</label>
-                    <div class="actions"><button type="submit">Save</button></div>
-                </form>
-                <form method="post" action="{{ route('admin.settings.destroy', $setting) }}" style="display:inline">@csrf @method('DELETE')<button class="danger" type="submit" onclick="return confirm('Delete this setting?')">Delete</button></form>
-            @empty
+            @if ($settings->get($category, collect())->isEmpty())
                 <p class="muted">No settings in this category.</p>
-            @endforelse
-        </section>
+            @else
+                <label for="search-{{ $category }}">Find in {{ $title }}</label>
+                <input class="search" id="search-{{ $category }}" type="search" placeholder="Search values" data-table="table-{{ $category }}">
+                <div class="table-wrap">
+                    <table id="table-{{ $category }}">
+                        <thead><tr>
+                            <th scope="col">{{ in_array($category, ['office', 'rc'], true) ? 'Office abbreviation (RCAcr)' : ($category === 'pap' ? 'PAP Code' : 'Object code') }}</th>
+                            <th scope="col">{{ in_array($category, ['office', 'rc'], true) ? 'Office name (RCDescription)' : ($category === 'pap' ? 'PAP Name' : 'Object Name') }}</th>
+                            @if (in_array($category, ['office', 'rc'], true))
+                                <th scope="col">RC code (RCCode2)</th>
+                                <th scope="col">Incharge</th>
+                            @endif
+                            <th scope="col">Sort order</th>
+                            <th scope="col">Actions</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach ($settings->get($category, collect()) as $setting)
+                            <tr>
+                                <td><input form="update-{{ $setting->id }}" aria-label="Code for {{ $setting->label }}" name="code" value="{{ $setting->code }}" maxlength="150"></td>
+                                <td><input form="update-{{ $setting->id }}" aria-label="Name for {{ $setting->label }}" name="label" value="{{ $setting->label }}" maxlength="255" required></td>
+                                @if (in_array($category, ['office', 'rc'], true))
+                                    <td><input form="update-{{ $setting->id }}" aria-label="RC code for {{ $setting->label }}" name="sub_value" value="{{ $setting->sub_value }}" maxlength="255"></td>
+                                    <td><input form="update-{{ $setting->id }}" aria-label="Incharge for {{ $setting->label }}" name="incharge" value="{{ $setting->incharge }}" maxlength="255"></td>
+                                @endif
+                                <td><input form="update-{{ $setting->id }}" aria-label="Sort order for {{ $setting->label }}" name="sort_order" type="number" min="0" max="9999" value="{{ $setting->sort_order }}"></td>
+                                <td><div class="actions">
+                                    <form id="update-{{ $setting->id }}" method="post" action="{{ route('admin.settings.update', $setting) }}#category-{{ $category }}">
+                                        @csrf @method('PUT')
+                                        @if (! in_array($category, ['office', 'rc'], true))
+                                            <input type="hidden" name="sub_value" value="">
+                                            <input type="hidden" name="incharge" value="">
+                                        @endif
+                                        <input type="hidden" name="is_active" value="0">
+                                        <label><input type="checkbox" name="is_active" value="1" @checked($setting->is_active)> Active</label>
+                                        <span class="status {{ $setting->is_active ? '' : 'inactive' }}">Saved: {{ $setting->is_active ? 'Active' : 'Inactive' }}</span>
+                                        <button type="submit">Save</button>
+                                    </form>
+                                    <form method="post" action="{{ route('admin.settings.destroy', $setting) }}#category-{{ $category }}">@csrf @method('DELETE')<button class="danger" type="submit" onclick="return confirm('Delete this setting?')">Delete</button></form>
+                                </div></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="muted" id="no-results-{{ $category }}" hidden>No matching settings.</p>
+            @endif
+        </details>
     @endforeach
 </main>
 <script>
@@ -131,6 +165,30 @@
 
     category.addEventListener('change', updateSettingFields);
     updateSettingFields();
+
+    function openLinkedCategory() {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target instanceof HTMLDetailsElement) target.open = true;
+    }
+
+    openLinkedCategory();
+    window.addEventListener('hashchange', openLinkedCategory);
+
+    document.querySelectorAll('.search[data-table]').forEach((search) => {
+        const table = document.getElementById(search.dataset.table);
+        const noResults = document.getElementById('no-results-' + search.id.slice('search-'.length));
+        search.addEventListener('input', () => {
+            const query = search.value.trim().toLocaleLowerCase();
+            let visible = 0;
+            table.querySelectorAll('tbody tr').forEach((row) => {
+                const matches = Array.from(row.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"])'))
+                    .some((input) => input.value.toLocaleLowerCase().includes(query));
+                row.hidden = !matches;
+                if (matches) visible++;
+            });
+            noResults.hidden = visible !== 0;
+        });
+    });
 </script>
 </body>
 </html>

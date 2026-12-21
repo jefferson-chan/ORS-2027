@@ -118,10 +118,12 @@
                     <tr>
                         <th>ORS No.</th><th>Date Created</th><th>Payee</th><th>Office</th><th>RC Code</th>
                         <th>Document Type</th><th>PAP</th><th>Object Code</th><th>Particulars</th><th>Amount</th>
+                        <th>ORS Status</th><th>Time Encoded</th><th>Released from Budget</th><th>NORSA Received</th><th>NORSA Released</th><th>Received By</th>
                     </tr>
                 </thead>
                 <tbody>
                 @forelse ($records as $record)
+                    @php($tracking = $trackingRecords->get($record->id_no))
                     <tr>
                         <td>{{ $record->id_no }}</td>
                         <td>{{ $record->date_created?->format('Y-m-d') }}</td>
@@ -133,9 +135,15 @@
                         <td>{{ $record->object_code }}</td>
                         <td>{{ $record->particulars }}</td>
                         <td class="amount">{{ number_format((float) $record->amount, 2) }}</td>
+                        <td>{{ $tracking->status ?? '-' }}</td>
+                        <td>{{ $tracking->encoded_at ?? '-' }}</td>
+                        <td>{{ $tracking->released_at ?? '-' }}</td>
+                        <td>{{ $tracking->norsa_received_at ?? '-' }}</td>
+                        <td>{{ $tracking->norsa_released_at ?? '-' }}</td>
+                        <td>{{ $tracking->received_by ?? '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td class="empty" colspan="10">No transactions match these filters.</td></tr>
+                    <tr><td class="empty" colspan="16">No transactions match these filters.</td></tr>
                 @endforelse
                 </tbody>
             </table>

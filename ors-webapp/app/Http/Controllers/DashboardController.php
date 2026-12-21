@@ -7,6 +7,7 @@ use App\Services\SpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -21,9 +22,21 @@ class DashboardController extends Controller
         $summary = (clone $query)
             ->selectRaw('COUNT(*) as transaction_count, COALESCE(SUM(amount), 0) as total_amount')
             ->first();
+        $records = $query->orderByDesc('date_created')->orderByDesc('id')->paginate(25)->withQueryString();
+        $recordNumbers = $records->getCollection()->pluck('id_no')->filter(fn ($id) => $id !== null && $id !== '')->unique();
+        $trackingRecords = $recordNumbers->isEmpty()
+            ? collect()
+            : DB::table('production.ors_records')
+                ->whereIn('id_no', $recordNumbers)
+                ->get(['id_no', 'status', 'encoded_at', 'released_at', 'norsa_received_at', 'norsa_released_at', 'received_by']);
+
+        if ($trackingRecords->pluck('id_no')->duplicates()->isNotEmpty()) {
+            throw new \RuntimeException('Production ORS records contain duplicate id_no values.');
+        }
 
         return view('dashboard', [
-            'records' => $query->orderByDesc('date_created')->orderByDesc('id')->paginate(25)->withQueryString(),
+            'records' => $records,
+            'trackingRecords' => $trackingRecords->keyBy('id_no'),
             'summary' => $summary,
             'filters' => $filters,
             'offices' => $this->filterOptions('office'),

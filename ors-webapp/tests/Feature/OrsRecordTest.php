@@ -186,6 +186,8 @@ class OrsRecordTest extends TestCase
 
     public function test_dashboard_filters_all_office_transactions_and_exports_the_filtered_summary(): void
     {
+        $this->createProductionTrackingTable();
+
         $attributes = [
             'rc_code' => 'RC-01',
             'particulars' => 'Office transaction details',
@@ -255,6 +257,67 @@ class OrsRecordTest extends TestCase
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G9')->getDataType());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('H9')->getDataType());
         $this->assertSame(9, $sheet->getHighestDataRow());
+    }
+
+    public function test_dashboard_matches_production_tracking_details_by_id_no(): void
+    {
+        $this->createProductionTrackingTable();
+        $attributes = [
+            'office' => 'Sample Office',
+            'rc_code' => 'RC-01',
+            'particulars' => 'Sample particulars',
+            'pap' => 'PAP-01',
+            'amount' => '100.00',
+            'activity_code' => 'ACT-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => '2026-12-20 10:00:00',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief',
+            'email' => auth()->user()->email,
+        ];
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-MATCH', 'payee' => 'Matched record']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-MISSING', 'payee' => 'Unmatched record']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-PARTIAL', 'payee' => 'Partial record']);
+        DB::table('production.ors_records')->insert([
+            'id_no' => 'ORS-MATCH',
+            'status' => 'Released',
+            'encoded_at' => '2026-12-01 09:00:00',
+            'released_at' => '2026-12-02 10:00:00',
+            'norsa_received_at' => '2026-12-03 11:00:00',
+            'norsa_released_at' => '2026-12-04 12:00:00',
+            'received_by' => 'Receiver <Name>',
+        ]);
+        DB::table('production.ors_records')->insert(['id_no' => 'ORS-PARTIAL', 'status' => 'Pending']);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'ORS-PARTIAL', 'Partial record', 'Pending', '<td>-</td>',
+                'ORS-MISSING', 'Unmatched record', '<td>-</td>', '<td>-</td>',
+                '<td>-</td>', '<td>-</td>', '<td>-</td>', '<td>-</td>',
+                'ORS-MATCH', 'Matched record',
+                'Released', '2026-12-01 09:00:00', '2026-12-02 10:00:00',
+                '2026-12-03 11:00:00', '2026-12-04 12:00:00', 'Receiver &lt;Name&gt;',
+            ], false)
+            ->assertSee('ORS Status')
+            ->assertSee('Received By');
+
+        DB::table('production.ors_records')->insert(['id_no' => 'ORS-MATCH']);
+        $this->withoutExceptionHandling();
+        $this->expectExceptionMessage('Production ORS records contain duplicate id_no values.');
+        $this->get(route('dashboard'));
+    }
+
+    private function createProductionTrackingTable(): void
+    {
+        if (! collect(DB::select('PRAGMA database_list'))->contains('name', 'production')) {
+            DB::statement("ATTACH DATABASE ':memory:' AS production");
+        }
+        DB::statement('CREATE TABLE IF NOT EXISTS production.ors_records (
+            id_no TEXT, status TEXT, encoded_at TEXT, released_at TEXT,
+            norsa_received_at TEXT, norsa_released_at TEXT, received_by TEXT
+        )');
     }
 
     public function test_database_lookups_populate_options_without_contacting_google_sheets(): void

@@ -187,6 +187,7 @@ class OrsRecordTest extends TestCase
     public function test_dashboard_filters_all_office_transactions_and_exports_the_filtered_summary(): void
     {
         $this->createProductionTrackingTable();
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]));
 
         $attributes = [
             'rc_code' => 'RC-01',
@@ -257,6 +258,101 @@ class OrsRecordTest extends TestCase
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G9')->getDataType());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('H9')->getDataType());
         $this->assertSame(9, $sheet->getHighestDataRow());
+    }
+
+    public function test_dashboard_and_export_limit_records_and_filter_options_to_the_encoder_unless_admin(): void
+    {
+        $this->createProductionTrackingTable();
+        $attributes = [
+            'rc_code' => 'RC-01',
+            'particulars' => 'Transaction details',
+            'activity_code' => 'ACT-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => now(),
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief',
+        ];
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-OWN001',
+            'payee' => 'Own dashboard record',
+            'office' => 'Own Office',
+            'pap' => 'OWN-PAP',
+            'transaction_type' => 'Own Type',
+            'amount' => '100.00',
+            'email' => auth()->user()->email,
+        ]);
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-OTHER1',
+            'payee' => 'Other dashboard record',
+            'office' => 'Other Office',
+            'pap' => 'OTHER-PAP',
+            'transaction_type' => 'Other Type',
+            'amount' => '250.00',
+            'email' => 'other-user@example.org',
+        ]);
+        DB::table('production.ors_records')->insert([
+            ['id_no' => 'ORS-OWN001', 'encoded_at' => '2026-12-01', 'released_at' => null],
+            ['id_no' => 'ORS-OTHER1', 'encoded_at' => '2026-12-01', 'released_at' => '2026-12-02'],
+        ]);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Own dashboard record')
+            ->assertDontSee('Other dashboard record')
+            ->assertDontSee('Other Office')
+            ->assertDontSee('OTHER-PAP')
+            ->assertDontSee('Other Type')
+            ->assertSee('100.00')
+            ->assertSee('<progress id="received_count" value="1" max="1">100%</progress>', false)
+            ->assertSee('<progress id="complete_count" value="0" max="1">0%</progress>', false);
+
+        $this->get(route('dashboard', ['office' => 'Other Office']))
+            ->assertOk()
+            ->assertDontSee('Other dashboard record')
+            ->assertSee('No transactions match these filters.');
+
+        $export = $this->get(route('dashboard.export'))->assertOk();
+        $file = UploadedFile::fake()->createWithContent('own-export.xlsx', $export->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(1, $sheet->getCell('B2')->getValue());
+        $this->assertSame(100.0, $sheet->getCell('B3')->getValue());
+        $this->assertSame('Own dashboard record', $sheet->getCell('B9')->getValue());
+        $this->assertSame(9, $sheet->getHighestDataRow());
+
+        $export = $this->get(route('dashboard.export', ['office' => 'Other Office']))->assertOk();
+        $file = UploadedFile::fake()->createWithContent('filtered-export.xlsx', $export->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(0, $sheet->getCell('B2')->getValue());
+        $this->assertSame(8, $sheet->getHighestDataRow());
+
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved']));
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('No transactions match these filters.')
+            ->assertDontSee('Own dashboard record')
+            ->assertDontSee('Other dashboard record');
+
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]));
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Own dashboard record')
+            ->assertSee('Other dashboard record')
+            ->assertSee('Other Office')
+            ->assertSee('OTHER-PAP')
+            ->assertSee('Other Type')
+            ->assertSee('350.00')
+            ->assertSee('<progress id="complete_count" value="1" max="2">50%</progress>', false);
+
+        $export = $this->get(route('dashboard.export'))->assertOk();
+        $file = UploadedFile::fake()->createWithContent('admin-export.xlsx', $export->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(2, $sheet->getCell('B2')->getValue());
+        $this->assertSame(350.0, $sheet->getCell('B3')->getValue());
+        $this->assertSame('Own dashboard record', $sheet->getCell('B9')->getValue());
+        $this->assertSame('Other dashboard record', $sheet->getCell('B10')->getValue());
     }
 
     public function test_dashboard_matches_production_tracking_details_by_id_no(): void
@@ -537,6 +633,45 @@ class OrsRecordTest extends TestCase
             ->assertSee('ORS + Checklist')
             ->assertSee('Checklist A4')
             ->assertSee(route('ors.print', ['record' => $record, 'type' => 'ors']));
+    }
+
+    public function test_gass_records_are_paginated_and_uploaded_batch_printing_is_scoped(): void
+    {
+        $recordIds = [];
+        for ($i = 1; $i <= 51; $i++) {
+            $record = OrsRecord::create([
+                'id_no' => sprintf('GASS-%05d', $i),
+                'payee' => 'GASS Payee '.$i,
+                'office' => 'GASS Office',
+                'rc_code' => 'FS-GASS',
+                'particulars' => 'GASS transaction '.$i,
+                'pap' => '310400100018000',
+                'amount' => '500.00',
+                'activity_code' => 'ACT-GASS',
+                'head_incharge' => 'Director Name',
+                'date_created' => now(),
+                'head_position' => 'Director IV',
+                'budget_chief' => 'Budget Chief',
+                'designation' => 'Chief Administrative Officer',
+                'email' => auth()->user()->email,
+                'submission_id' => (string) Str::uuid(),
+            ]);
+            $recordIds[] = $record->getKey();
+        }
+
+        $this->get(route('ors.gass'))
+            ->assertOk()
+            ->assertSee('Total checklists:</b> 51', false)
+            ->assertSee('GASS-00051')
+            ->assertDontSee('GASS-00001');
+
+        $response = $this->withSession(['gassPrintRecordIds' => [$recordIds[0]]])
+            ->get(route('ors.gass', ['printChecklists' => 1]))
+            ->assertOk()
+            ->assertSee('GASS-00001')
+            ->assertSee('window.print');
+
+        $this->assertSame(1, substr_count($response->getContent(), 'class="cl-sheet"'));
     }
 
     public function test_gass_template_download_and_excel_upload_use_gass_ids(): void

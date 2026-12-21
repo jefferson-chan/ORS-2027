@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OrsRecord;
+use App\Models\User;
 use App\Services\SpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $filters = $this->validatedFilters($request);
-        $query = $this->filteredRecords($filters);
+        $query = $this->filteredRecords($request->user(), $filters);
         $summary = (clone $query)
             ->selectRaw('COUNT(*) as transaction_count, COALESCE(SUM(amount), 0) as total_amount')
             ->first();
@@ -55,16 +56,16 @@ class DashboardController extends Controller
             'summary' => $summary,
             'completeness' => $completeness,
             'filters' => $filters,
-            'offices' => $this->filterOptions('office'),
-            'paps' => $this->filterOptions('pap'),
-            'documentTypes' => $this->filterOptions('transaction_type'),
+            'offices' => $this->filterOptions($request->user(), 'office'),
+            'paps' => $this->filterOptions($request->user(), 'pap'),
+            'documentTypes' => $this->filterOptions($request->user(), 'transaction_type'),
         ]);
     }
 
     public function export(Request $request): StreamedResponse
     {
         $filters = $this->validatedFilters($request);
-        $query = $this->filteredRecords($filters);
+        $query = $this->filteredRecords($request->user(), $filters);
         $summary = (clone $query)
             ->selectRaw('COUNT(*) as transaction_count, COALESCE(SUM(amount), 0) as total_amount')
             ->first();
@@ -112,9 +113,15 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function filteredRecords(array $filters): Builder
+    private function visibleRecords(User $user): Builder
     {
         return OrsRecord::query()
+            ->when(! $user->is_admin, fn (Builder $query) => $query->where('email', $user->email));
+    }
+
+    private function filteredRecords(User $user, array $filters): Builder
+    {
+        return $this->visibleRecords($user)
             ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
                 $search = trim($filters['search']);
                 $query->where(function (Builder $query) use ($search): void {
@@ -129,9 +136,9 @@ class DashboardController extends Controller
             ->when(filled($filters['document_type'] ?? null), fn (Builder $query) => $query->where('transaction_type', $filters['document_type']));
     }
 
-    private function filterOptions(string $column): Collection
+    private function filterOptions(User $user, string $column): Collection
     {
-        return OrsRecord::query()
+        return $this->visibleRecords($user)
             ->whereNotNull($column)
             ->where($column, '<>', '')
             ->distinct()

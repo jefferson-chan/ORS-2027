@@ -65,7 +65,7 @@
 <main>
     <div class="page-heading">
         <h2>Transactional Documents</h2>
-        <p>Review transactions across all offices. Filter the list or export a summary with matching records.</p>
+        <p>{{ auth()->user()->is_admin ? 'Review transactions across all offices.' : 'Review transactions you encoded.' }} Filter the list or export a summary with matching records.</p>
     </div>
 
     <section class="card" aria-label="Transaction filters">

@@ -79,7 +79,7 @@
     </form>
     <p>Enter PAP and UACS codes as text in the Excel template. For CSV files, import those columns as text in your spreadsheet application before editing.</p>
 
-    <div class="summary"><span><b>Showing:</b> GASS transactions</span><span><b>Total checklists:</b> {{ $records->count() }}</span></div>
+    <div class="summary"><span><b>Showing:</b> GASS transactions</span><span><b>Total checklists:</b> {{ number_format($records->total()) }}</span></div>
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>#</th><th>GASS ID</th><th>Payee</th><th>Office / RC</th><th>Transaction Type</th><th>Particulars</th><th>Amount</th><th>Date Created</th><th>Print</th></tr></thead>
@@ -98,6 +98,7 @@
             </tbody>
         </table>
     </div>
+    <div class="pagination">{{ $records->links() }}</div>
 </main>
 
 @if ($printChecklists)

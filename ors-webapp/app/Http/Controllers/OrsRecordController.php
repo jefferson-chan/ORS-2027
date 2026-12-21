@@ -68,12 +68,17 @@ class OrsRecordController extends Controller
         $records = OrsRecord::query()
             ->where('id_no', 'like', 'GASS-%')
             ->orderByDesc('id')
-            ->get();
+            ->paginate(50)
+            ->withQueryString();
         $uploadRecordIds = $request->session()->get('gassPrintRecordIds', []);
         $uploadBatchRecords = is_array($uploadRecordIds)
-            ? $records->whereIn('id', $uploadRecordIds)->values()
+            ? OrsRecord::query()
+                ->where('id_no', 'like', 'GASS-%')
+                ->whereIn('id', $uploadRecordIds)
+                ->orderByDesc('id')
+                ->get()
             : collect();
-        $checklistRequirements = $records->mapWithKeys(fn (OrsRecord $record): array => [
+        $checklistRequirements = $uploadBatchRecords->mapWithKeys(fn (OrsRecord $record): array => [
             $record->getKey() => $this->lookups->requirementsFor($record->transaction_type),
         ]);
 

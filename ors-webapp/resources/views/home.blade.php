@@ -87,7 +87,7 @@
         .signatory-label { display: block; margin-bottom: 2px; color: var(--primary); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
         .signatory-value { color: var(--text-main); font-weight: 600; }
 
-        .button-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+        .button-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
         .nav-btn {
             display: flex;
             flex-direction: column;
@@ -180,7 +180,14 @@
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </div>
             Dashboard
-            <span class="sub">Transactional documents from all offices</span>
+            <span class="sub">Show all Records you Encoded</span>
+        </a>
+        <a href="{{ route('reports.index') }}" class="nav-btn">
+            <div class="btn-logo">
+                <svg viewBox="0 0 24 24"><path d="M4 20V4h16v16zM8 16v-4M12 16V8M16 16v-6"></path></svg>
+            </div>
+            Reports
+            <span class="sub">Filter, visualize, print and export</span>
         </a>
     </nav>
 

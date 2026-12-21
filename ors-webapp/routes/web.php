@@ -23,6 +23,10 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 Route::middleware(['auth', 'approved'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
+    Route::get('/reports', [DashboardController::class, 'report'])->name('reports.index');
+    Route::get('/reports/export/{format}', [DashboardController::class, 'reportExport'])
+        ->whereIn('format', ['csv', 'xlsx'])
+        ->name('reports.export');
     Route::get('/ors', [OrsRecordController::class, 'index'])->name('ors.index');
     Route::get('/ors/{record}/print/{type?}', [OrsRecordController::class, 'print'])
         ->where('type', 'ors|single-ors|dv|checklist')

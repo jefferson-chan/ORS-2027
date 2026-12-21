@@ -53,6 +53,11 @@ class OrsRecordController extends Controller
 
     public function print(OrsRecord $record, ?string $type = 'ors'): View
     {
+        $user = request()->user();
+        if (! $user->is_admin && $record->email !== $user->email) {
+            abort(404);
+        }
+
         $lookups = $this->lookups->data();
 
         return view('ors.print', [
@@ -67,6 +72,7 @@ class OrsRecordController extends Controller
     {
         $records = OrsRecord::query()
             ->where('id_no', 'like', 'GASS-%')
+            ->when(! $request->user()->is_admin, fn ($query) => $query->where('email', $request->user()->email))
             ->orderByDesc('id')
             ->paginate(50)
             ->withQueryString();
@@ -75,6 +81,7 @@ class OrsRecordController extends Controller
             ? OrsRecord::query()
                 ->where('id_no', 'like', 'GASS-%')
                 ->whereIn('id', $uploadRecordIds)
+                ->when(! $request->user()->is_admin, fn ($query) => $query->where('email', $request->user()->email))
                 ->orderByDesc('id')
                 ->get()
             : collect();
@@ -319,7 +326,9 @@ class OrsRecordController extends Controller
 
         $office = trim((string) ($filters['office'] ?? ''));
         $pap = trim((string) ($filters['pap'] ?? ''));
-        $query = OrsRecord::query()->orderBy('id');
+        $query = OrsRecord::query()
+            ->when(! $request->user()->is_admin, fn ($query) => $query->where('email', $request->user()->email))
+            ->orderBy('id');
 
         if ($office !== '') {
             $query->where(function ($query) use ($office) {

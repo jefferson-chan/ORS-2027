@@ -105,7 +105,9 @@
     @foreach ($printRecords as $record)
         @include('ors._checklist-sheet', ['record' => $record, 'requirements' => $checklistRequirements->get($record->getKey(), [])])
     @endforeach
-    <script>window.addEventListener('load', () => window.print());</script>
+    @if ($printRecords->isNotEmpty())
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
 @endif
 </body>
 </html>

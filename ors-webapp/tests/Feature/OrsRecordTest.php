@@ -41,6 +41,10 @@ class OrsRecordTest extends TestCase
             ->assertRedirect(route('login'));
         $this->get(route('dashboard.export'))
             ->assertRedirect(route('login'));
+        $this->get(route('reports.index'))
+            ->assertRedirect(route('login'));
+        $this->get(route('reports.export', ['format' => 'csv']))
+            ->assertRedirect(route('login'));
     }
 
     public function test_guest_sees_portal_and_account_request_pages(): void
@@ -69,12 +73,14 @@ class OrsRecordTest extends TestCase
             ->assertSee(route('ors.gass'))
             ->assertSee('Dashboard')
             ->assertSee(route('dashboard'))
+            ->assertSee('Reports')
+            ->assertSee(route('reports.index'))
             ->assertDontSee('Click here for GMS fund')
             ->assertDontSee('Click here for Support to Operations')
             ->assertDontSee('Click here for School Subsidies')
             ->assertDontSee('Export ORS Report');
 
-        $this->assertSame(3, substr_count($home->getContent(), 'class="nav-btn"'));
+        $this->assertSame(4, substr_count($home->getContent(), 'class="nav-btn"'));
     }
 
     public function test_approved_user_can_view_the_entry_form_and_all_columns(): void
@@ -258,6 +264,180 @@ class OrsRecordTest extends TestCase
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G9')->getDataType());
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('H9')->getDataType());
         $this->assertSame(9, $sheet->getHighestDataRow());
+    }
+
+    public function test_report_filters_visual_summary_and_exports_the_same_visible_records(): void
+    {
+        $attributes = [
+            'rc_code' => 'RC-01',
+            'particulars' => 'Transaction details',
+            'activity_code' => 'ACT-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => now(),
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief',
+            'office' => 'Finance Office',
+            'pap' => '00123456789012345678',
+            'transaction_type' => 'Payment',
+            'amount' => '125.50',
+            'email' => auth()->user()->email,
+        ];
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT1', 'payee' => '=Formula, Payee']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT2', 'payee' => 'Other PAP', 'pap' => 'OTHER-PAP', 'amount' => '75.00']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT3', 'payee' => 'Other Type', 'transaction_type' => 'Travel', 'amount' => '50.00']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT4', 'payee' => 'Other Office', 'office' => 'Operations Office', 'amount' => '20.00']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT5', 'payee' => 'Other Encoder', 'email' => 'another@example.org', 'amount' => '999.00']);
+        OrsRecord::create([...$attributes, 'id_no' => 'ORS-REPORT6', 'payee' => 'Private Record', 'office' => 'Private Office', 'pap' => 'PRIVATE-PAP', 'transaction_type' => 'Private Type', 'email' => 'another@example.org']);
+
+        $this->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Private Office')
+            ->assertSee('PRIVATE-PAP')
+            ->assertSee('Private Type')
+            ->assertDontSee('Transaction report summary')
+            ->assertDontSee('Export CSV')
+            ->assertDontSee('Print summary');
+
+        foreach (['csv', 'xlsx'] as $format) {
+            $this->from(route('reports.index'))
+                ->get(route('reports.export', ['format' => $format]))
+                ->assertRedirect(route('reports.index'))
+                ->assertSessionHasErrors('filters');
+        }
+
+        $filters = ['office' => 'Finance Office', 'pap' => '00123456789012345678', 'document_type' => 'Payment'];
+        $this->get(route('reports.index', $filters))
+            ->assertOk()
+            ->assertSee('Transaction report summary')
+            ->assertSee('1,124.50')
+            ->assertDontSee('Other Encoder')
+            ->assertSee('Payment: 2 of 2 transactions')
+            ->assertSee('Print summary')
+            ->assertSee('Export CSV')
+            ->assertSee('Export Excel');
+
+        $this->get(route('reports.index', ['office' => 'Finance Office', 'pap' => '00123456789012345678']))
+            ->assertOk()
+            ->assertSee('Payment: 2 of 3 transactions')
+            ->assertSee('Travel: 1 of 3 transactions')
+            ->assertSee('1,174.50');
+
+        $csv = $this->get(route('reports.export', ['format' => 'csv'] + $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->streamedContent();
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $csv);
+        rewind($handle);
+        $this->assertSame('ORS No.', fgetcsv($handle, null, ',', '"', '')[0]);
+        $row = fgetcsv($handle, null, ',', '"', '');
+        $this->assertSame('ORS-REPORT1', $row[0]);
+        $this->assertSame("'=Formula, Payee", $row[1]);
+        $this->assertSame('00123456789012345678', $row[6]);
+        $this->assertSame('Other Encoder', fgetcsv($handle, null, ',', '"', '')[1]);
+        $this->assertFalse(fgetcsv($handle, null, ',', '"', ''));
+        fclose($handle);
+
+        $excel = $this->get(route('reports.export', ['format' => 'xlsx'] + $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = UploadedFile::fake()->createWithContent('report.xlsx', $excel->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(2, $sheet->getCell('B2')->getValue());
+        $this->assertSame(1124.5, $sheet->getCell('B3')->getValue());
+        $this->assertSame('ORS-REPORT1', $sheet->getCell('A9')->getValue());
+        $this->assertSame('00123456789012345678', $sheet->getCell('G9')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('G9')->getDataType());
+        $this->assertSame('Other Encoder', $sheet->getCell('B10')->getValue());
+        $this->assertSame(10, $sheet->getHighestDataRow());
+
+        $this->get(route('reports.index', ['office' => 'Missing Office']))
+            ->assertOk()
+            ->assertSee('No transactions match these filters.');
+        $this->get(route('reports.export', ['format' => 'pdf']))->assertNotFound();
+
+        $this->actingAs(User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]))
+            ->get(route('reports.index', $filters))
+            ->assertOk()
+            ->assertSee('Payment: 2 of 2 transactions')
+            ->assertSee('Private Office')
+            ->assertSee('1,124.50');
+        $adminCsv = $this->get(route('reports.export', ['format' => 'csv'] + $filters))->streamedContent();
+        $this->assertStringContainsString('Other Encoder', $adminCsv);
+    }
+
+    public function test_report_date_filters_are_inclusive_and_apply_to_both_exports(): void
+    {
+        $attributes = [
+            'payee' => 'Date report payee',
+            'office' => 'Date Office',
+            'rc_code' => 'RC-01',
+            'particulars' => 'Transaction details',
+            'pap' => 'DATE-PAP',
+            'activity_code' => 'ACT-01',
+            'head_incharge' => 'Head Name',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief',
+            'transaction_type' => 'Payment',
+            'amount' => '10.00',
+            'email' => 'another@example.org',
+        ];
+        foreach ([
+            'BEFORE' => '2026-03-09 23:59:59',
+            'START' => '2026-03-10 00:00:00',
+            'END' => '2026-03-12 23:59:59',
+            'AFTER' => '2026-03-13 00:00:00',
+        ] as $id => $date) {
+            OrsRecord::create([...$attributes, 'id_no' => 'ORS-'.$id, 'date_created' => $date]);
+        }
+        OrsRecord::create([
+            ...$attributes,
+            'id_no' => 'ORS-OTHER',
+            'office' => 'Another Office',
+            'date_created' => '2026-03-11 12:00:00',
+            'amount' => '999.00',
+        ]);
+
+        $filters = ['office' => 'Date Office', 'start_date' => '2026-03-10', 'end_date' => '2026-03-12'];
+        $this->get(route('reports.index', $filters))
+            ->assertOk()
+            ->assertSee('Payment: 2 of 2 transactions')
+            ->assertSee('20.00')
+            ->assertSee('2026-03-10')
+            ->assertSee('2026-03-12')
+            ->assertSee('start_date=2026-03-10', false)
+            ->assertDontSee('ORS-START');
+
+        $csv = $this->get(route('reports.export', ['format' => 'csv'] + $filters))->assertOk()->streamedContent();
+        $this->assertStringContainsString('ORS-START', $csv);
+        $this->assertStringContainsString('ORS-END', $csv);
+        $this->assertStringNotContainsString('ORS-BEFORE', $csv);
+        $this->assertStringNotContainsString('ORS-AFTER', $csv);
+        $this->assertStringNotContainsString('ORS-OTHER', $csv);
+
+        $excel = $this->get(route('reports.export', ['format' => 'xlsx'] + $filters))->assertOk();
+        $file = UploadedFile::fake()->createWithContent('dated-report.xlsx', $excel->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame(2, $sheet->getCell('B2')->getValue());
+        $this->assertSame('2026-03-10', $sheet->getCell('B7')->getValue());
+        $this->assertSame('2026-03-12', $sheet->getCell('B8')->getValue());
+        $this->assertSame('ORS-START', $sheet->getCell('A11')->getValue());
+        $this->assertSame('ORS-END', $sheet->getCell('A12')->getValue());
+        $this->assertSame(12, $sheet->getHighestDataRow());
+
+        $this->get(route('reports.index', ['office' => 'Date Office', 'start_date' => '2026-03-12']))
+            ->assertOk()->assertSee('Payment: 2 of 2 transactions');
+        $this->get(route('reports.index', ['office' => 'Date Office', 'end_date' => '2026-03-10']))
+            ->assertOk()->assertSee('Payment: 2 of 2 transactions');
+
+        foreach ([['start_date' => '2026-03-12', 'end_date' => '2026-03-10'], ['end_date' => 'invalid']] as $invalid) {
+            $this->from(route('reports.index'))->get(route('reports.index', $invalid))
+                ->assertRedirect(route('reports.index'))->assertSessionHasErrors('end_date');
+            $this->from(route('reports.index'))->get(route('reports.export', ['format' => 'csv'] + $invalid))
+                ->assertRedirect(route('reports.index'))->assertSessionHasErrors('end_date');
+        }
     }
 
     public function test_dashboard_and_export_limit_records_and_filter_options_to_the_encoder_unless_admin(): void
@@ -548,7 +728,7 @@ class OrsRecordTest extends TestCase
             'budget_chief' => 'Budget Chief',
             'designation' => 'Chief Administrative Officer',
             'transaction_type' => 'Payment Processing',
-            'email' => '',
+            'email' => auth()->user()->email,
             'submission_id' => (string) Str::uuid(),
         ]);
 
@@ -672,6 +852,67 @@ class OrsRecordTest extends TestCase
             ->assertSee('window.print');
 
         $this->assertSame(1, substr_count($response->getContent(), 'class="cl-sheet"'));
+    }
+
+    public function test_gass_records_are_visible_only_to_the_user_who_encoded_them(): void
+    {
+        $firstUser = auth()->user();
+        $secondUser = User::factory()->create([
+            'approval_status' => 'approved',
+            'email' => 'second-gass-user@example.org',
+        ]);
+
+        $firstRecord = OrsRecord::create([
+            'id_no' => 'GASS-00001',
+            'payee' => 'First User Payee',
+            'office' => 'GASS Office',
+            'rc_code' => 'FS-GASS',
+            'particulars' => 'First user transaction',
+            'pap' => '310400100018000',
+            'amount' => '500.00',
+            'activity_code' => 'ACT-GASS',
+            'head_incharge' => 'Director Name',
+            'date_created' => now(),
+            'head_position' => 'Director IV',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'email' => $firstUser->email,
+            'submission_id' => (string) Str::uuid(),
+        ]);
+        OrsRecord::create([
+            'id_no' => 'GASS-00002',
+            'payee' => 'Second User Payee',
+            'office' => 'GASS Office',
+            'rc_code' => 'FS-GASS',
+            'particulars' => 'Second user transaction',
+            'pap' => '310400100018000',
+            'amount' => '500.00',
+            'activity_code' => 'ACT-GASS',
+            'head_incharge' => 'Director Name',
+            'date_created' => now(),
+            'head_position' => 'Director IV',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'email' => $secondUser->email,
+            'submission_id' => (string) Str::uuid(),
+        ]);
+
+        $this->actingAs($secondUser)
+            ->get(route('ors.gass'))
+            ->assertOk()
+            ->assertSee('Second User Payee')
+            ->assertDontSee('First User Payee');
+
+        $this->actingAs($secondUser)
+            ->withSession(['gassPrintRecordIds' => [$firstRecord->getKey()]])
+            ->get(route('ors.gass', ['printChecklists' => 1]))
+            ->assertOk()
+            ->assertDontSee('First User Payee')
+            ->assertDontSee('window.print');
+
+        $this->actingAs($secondUser)
+            ->get(route('ors.print', ['record' => $firstRecord, 'type' => 'checklist']))
+            ->assertNotFound();
     }
 
     public function test_gass_template_download_and_excel_upload_use_gass_ids(): void

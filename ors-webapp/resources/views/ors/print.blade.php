@@ -74,7 +74,7 @@
         .dv-mop-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
         .dv-checkbox { display: inline-block; width: 16px; height: 14px; margin-right: 4px; border: 1px solid #000; vertical-align: middle; }
         .dv-others-line { width: 120px; height: 14px; margin: 4px 0 0 auto; border-bottom: 1px solid #000; }
-        .dv-payee-val { padding-right: 8px; font-weight: bold; text-align: right; vertical-align: middle; }
+        .dv-payee-val { font-weight: bold; text-align: left; vertical-align: middle; }
         .dv-submeta { padding: 2px 5px; font-size: 8.5pt; }
         .dv-grid { flex: 1; display: flex; flex-direction: column; }
         .dv-grid thead { flex-shrink: 0; }

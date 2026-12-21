@@ -11,9 +11,9 @@
                 </td>
                 <td class="dv-meta-cell">
                     <div>Fund Cluster :</div>
-                    <div class="dv-fund-val">{{ $record->fund_cluster }}</div>
-                    <div>Date : {{ $record->date_created?->format('m/d/Y') }}</div>
-                    <div>DV No. : {{ $record->id_no }}</div>
+                    <div class="dv-fund-val"></div>
+                    <div>Date :</div>
+                    <div>DV No. :</div>
                 </td>
             </tr>
         </table>

@@ -812,8 +812,16 @@ class OrsRecordTest extends TestCase
             ->assertSee('Mode of<br>Payment', false)
             ->assertSee('Amount Due')
             ->assertSee('1,250.50')
-            ->assertSee('Head, Accounting Unit/Authorized Representative');
+            ->assertSee('Head, Accounting Unit/Authorized Representative')
+            ->assertSee('ORS/BURS No.: <span style="font-weight: bold;">ORS-00001</span>', false)
+            ->assertSee('.dv-payee-val { font-weight: bold; text-align: left;', false)
+            ->assertDontSee('01101101')
+            ->assertDontSee($record->date_created->format('m/d/Y'))
+            ->assertDontSee('DV No. : ORS-00001');
         $this->assertSame(3, substr_count($dvPrint->getContent(), 'class="dv-sheet"'));
+        $this->assertSame(3, substr_count($dvPrint->getContent(), '<div class="dv-fund-val"></div>'));
+        $this->assertSame(3, substr_count($dvPrint->getContent(), '<div>Date :</div>'));
+        $this->assertSame(3, substr_count($dvPrint->getContent(), '<div>DV No. :</div>'));
         $this->get(route('ors.print', ['record' => $record, 'type' => 'checklist']))
             ->assertOk()
             ->assertSee('CHECKLIST OF REQUIREMENTS')

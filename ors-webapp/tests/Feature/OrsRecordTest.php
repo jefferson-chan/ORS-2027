@@ -100,6 +100,23 @@ class OrsRecordTest extends TestCase
             ->assertSee('min-height: 0; margin: 0; padding: 0; overflow: hidden;', false);
     }
 
+    public function test_ors_entry_is_initially_disabled_until_the_classifications_are_selected(): void
+    {
+        $response = $this->get(route('ors.index'))->assertOk();
+        $html = new \DOMDocument;
+        @$html->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($html);
+
+        $this->assertSame(1, $xpath->query('//fieldset[@id="orsFields" and @disabled]')->length);
+        $this->assertSame(1, $xpath->query('//button[@id="submitOrs" and @disabled]')->length);
+        foreach (['serial_no', 'fund_cluster', 'payee', 'office', 'rc_code', 'particulars', 'activity_code', 'pap', 'object_code', 'amount', 'head_incharge', 'head_position', 'budget_chief', 'designation'] as $id) {
+            $this->assertSame(1, $xpath->query("//fieldset[@id='orsFields']//*[@id='$id']")->length);
+        }
+        foreach (['transaction_type', 'allotment_class', 'expense_class'] as $id) {
+            $this->assertSame(1, $xpath->query("//select[@id='$id' and not(ancestor::fieldset[@id='orsFields'])]")->length);
+        }
+    }
+
     public function test_records_pagination_preserves_search_and_navigates_between_pages(): void
     {
         for ($i = 1; $i <= 16; $i++) {

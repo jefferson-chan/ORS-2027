@@ -47,6 +47,7 @@
         .control-group input, .control-group select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #111827; font: 13px Arial, sans-serif; }
         .control-divider { width: 100%; border: 0; border-top: 1px solid #e5e7eb; }
         .control-button { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: #00695c; color: white; font: bold 13px Arial, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+        .control-button:disabled { opacity: .5; cursor: not-allowed; }
         .control-button.print { background: #198754; }
         .control-button.gass { background: #7c3aed; }
         .control-hint { color: #6b7280; font: 11px/1.4 Arial, sans-serif; text-align: center; }
@@ -57,6 +58,7 @@
         .a4-sheet { display: flex; flex: 0 0 210mm; width: 210mm; height: 297mm; flex-direction: column; margin: 0; padding: 7mm 9mm; background: #fff; box-shadow: 0 0 10px #0003; color: #000; font: 9.5pt "Times New Roman", Times, serif; }
         .appendix-label { margin-bottom: 4px; text-align: right; font-size: 11pt; font-style: italic; }
         .ors-form-box { display: flex; width: 100%; min-height: 0; flex: 1; flex-direction: column; border: 2px solid #000; }
+        .ors-fields { display: contents; }
         .a4-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .a4-sheet td, .a4-sheet th { padding: 3px 5px; border: 1px solid #000; vertical-align: top; }
         .header-table { flex: 0 0 auto; }
@@ -220,7 +222,7 @@
                 </div>
             </div>
             <hr class="control-divider">
-            <button class="control-button" type="submit">1. Submit Data</button>
+            <button class="control-button" id="submitOrs" type="submit" disabled>1. Submit Data</button>
             @if ($savedRecord)
                 <a class="control-button print" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'single-ors']) }}">Print A4 / Save as PDF</a>
             @else
@@ -232,13 +234,14 @@
                 <a class="control-button" href="{{ route('ors.print', ['record' => $savedRecord, 'type' => 'dv']) }}">Print DV (3 copies)</a>
             @endif
             <a class="control-button" href="{{ route('ors.index') }}">Create New ORS</a>
-            <div class="control-hint">Enter the required information on the A4 form, then submit to save the ORS record.</div>
+            <div class="control-hint" id="orsEntryHint">Select a transaction type, allotment type, and expense class to fill out the ORS form.</div>
             <hr class="control-divider">
         </aside>
 
         <section class="a4-sheet" aria-label="Appendix 11 ORS document">
             <div class="appendix-label">Appendix 11</div>
             <div class="ors-form-box">
+                <fieldset class="ors-fields" id="orsFields" aria-describedby="orsEntryHint" disabled>
                 <table class="header-table">
                     <tr>
                         <td class="logo-cell">
@@ -397,6 +400,7 @@
                         <tr class="status-entry-row"><td></td><td></td><td></td><td id="statusObligation">-</td><td></td><td></td><td></td><td></td></tr>
                     </table>
                 </div>
+                </fieldset>
             </div>
             <div class="page-footer">42</div>
         </section>
@@ -446,6 +450,24 @@
     const expenseInput = document.getElementById('expense_class');
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
+    const orsFields = document.getElementById('orsFields');
+    const submitOrs = document.getElementById('submitOrs');
+    const orsEntryHint = document.getElementById('orsEntryHint');
+
+    function updateOrsEntryAvailability() {
+        const ready = Boolean(transactionInput.value && allotmentInput.value && expenseInput.value);
+        orsFields.disabled = !ready;
+        submitOrs.disabled = !ready;
+        orsEntryHint.textContent = ready
+            ? 'Enter the required information on the A4 form, then submit to save the ORS record.'
+            : 'Select a transaction type, allotment type, and expense class to fill out the ORS form.';
+    }
+
+    [transactionInput, allotmentInput, expenseInput].forEach(input => {
+        input.addEventListener('change', updateOrsEntryAvailability);
+    });
+    updateOrsEntryAvailability();
+
     function showUacsLabels() {
         objectCodeInput.querySelectorAll('option[data-code]').forEach(option => {
             option.textContent = option.dataset.label

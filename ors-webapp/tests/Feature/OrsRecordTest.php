@@ -309,6 +309,67 @@ class OrsRecordTest extends TestCase
         $this->get(route('dashboard'));
     }
 
+    public function test_dashboard_completeness_and_search_use_all_filtered_records(): void
+    {
+        $this->createProductionTrackingTable();
+        $attributes = [
+            'office' => 'Budget Office',
+            'rc_code' => 'RC-01',
+            'particulars' => 'Sample particulars',
+            'pap' => 'PAP-01',
+            'amount' => '100.00',
+            'activity_code' => 'ACT-01',
+            'head_incharge' => 'Head Name',
+            'date_created' => '2026-12-20 10:00:00',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief',
+            'email' => auth()->user()->email,
+        ];
+        for ($i = 0; $i < 27; $i++) {
+            OrsRecord::create([
+                ...$attributes,
+                'id_no' => sprintf('ORS-VIS-%02d', $i),
+                'payee' => $i === 2 ? 'Unique Search' : 'Other Payee',
+                'office' => $i === 26 ? 'Other Office' : 'Budget Office',
+            ]);
+        }
+        DB::table('production.ors_records')->insert([
+            ['id_no' => 'ORS-VIS-00', 'encoded_at' => '2026-12-01', 'released_at' => null],
+            ['id_no' => 'ORS-VIS-01', 'encoded_at' => null, 'released_at' => '2026-12-02'],
+            ['id_no' => 'ORS-VIS-02', 'encoded_at' => '2026-12-01', 'released_at' => '2026-12-02'],
+            ['id_no' => 'ORS-VIS-03', 'encoded_at' => '', 'released_at' => ''],
+        ]);
+
+        $this->get(route('dashboard', ['office' => 'Budget Office']))
+            ->assertOk()
+            ->assertSee('<progress id="received_count" value="2" max="26">7.7%</progress>', false)
+            ->assertSee('<progress id="released_count" value="2" max="26">7.7%</progress>', false)
+            ->assertSee('<progress id="complete_count" value="1" max="26">3.8%</progress>', false)
+            ->assertDontSee('ORS-VIS-00');
+
+        $filters = ['office' => 'Budget Office', 'search' => 'Unique Search'];
+        $this->get(route('dashboard', $filters))
+            ->assertOk()
+            ->assertSee('ORS-VIS-02')
+            ->assertDontSee('ORS-VIS-01')
+            ->assertSee('<progress id="received_count" value="1" max="1">100%</progress>', false)
+            ->assertSee('<progress id="complete_count" value="1" max="1">100%</progress>', false)
+            ->assertSee('name="search" value="Unique Search"', false);
+
+        $export = $this->get(route('dashboard.export', $filters))->assertOk();
+        $file = UploadedFile::fake()->createWithContent('search-export.xlsx', $export->streamedContent());
+        $sheet = (new Xlsx)->load($file->getRealPath())->getActiveSheet();
+        $this->assertSame('ORS-VIS-02', $sheet->getCell('A9')->getValue());
+        $this->assertSame(9, $sheet->getHighestDataRow());
+
+        $this->get(route('dashboard', ['search' => 'not found']))
+            ->assertOk()
+            ->assertSee('No transactions match these filters.')
+            ->assertSee('<progress id="complete_count" value="0" max="1">0%</progress>', false)
+            ->assertSee('0 / 0 (0%)');
+    }
+
     private function createProductionTrackingTable(): void
     {
         if (! collect(DB::select('PRAGMA database_list'))->contains('name', 'production')) {
@@ -560,6 +621,7 @@ class OrsRecordTest extends TestCase
 
     public function test_gass_csv_upload_preserves_codes_and_rejects_scientific_notation_atomically(): void
     {
+        $this->createProductionTrackingTable();
         $headers = "Payee,RC Code,Office,Particulars,MFO/PAP,UACS Code,Amount,Activity Code,Head Incharge,Head Position,Budget Chief,Designation,Serial No,Fund Cluster,Transaction Type,Allotment Type,Expense Class\n";
         $valid = "Payee,RC,Office,Details,00123456789012345678,0005021499000,10,ACT,Head,Director,Chief,Director,,,,,\n";
         $invalid = "Other,RC,Office,Details,3.104E+14,5.02E+9,10,ACT,Head,Director,Chief,Director,,,,,\n";

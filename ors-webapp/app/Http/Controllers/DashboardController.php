@@ -22,6 +22,21 @@ class DashboardController extends Controller
         $summary = (clone $query)
             ->selectRaw('COUNT(*) as transaction_count, COALESCE(SUM(amount), 0) as total_amount')
             ->first();
+        $completeness = (clone $query)->selectRaw("
+            COALESCE(SUM(CASE WHEN EXISTS (
+                SELECT 1 FROM production.ors_records AS tracking
+                WHERE tracking.id_no = ors_records.id_no AND tracking.encoded_at IS NOT NULL AND CAST(tracking.encoded_at AS CHAR) <> ''
+            ) THEN 1 ELSE 0 END), 0) AS received_count,
+            COALESCE(SUM(CASE WHEN EXISTS (
+                SELECT 1 FROM production.ors_records AS tracking
+                WHERE tracking.id_no = ors_records.id_no AND tracking.released_at IS NOT NULL AND CAST(tracking.released_at AS CHAR) <> ''
+            ) THEN 1 ELSE 0 END), 0) AS released_count,
+            COALESCE(SUM(CASE WHEN EXISTS (
+                SELECT 1 FROM production.ors_records AS tracking
+                WHERE tracking.id_no = ors_records.id_no AND tracking.encoded_at IS NOT NULL AND CAST(tracking.encoded_at AS CHAR) <> ''
+                    AND tracking.released_at IS NOT NULL AND CAST(tracking.released_at AS CHAR) <> ''
+            ) THEN 1 ELSE 0 END), 0) AS complete_count
+        ")->first();
         $records = $query->orderByDesc('date_created')->orderByDesc('id')->paginate(25)->withQueryString();
         $recordNumbers = $records->getCollection()->pluck('id_no')->filter(fn ($id) => $id !== null && $id !== '')->unique();
         $trackingRecords = $recordNumbers->isEmpty()
@@ -38,6 +53,7 @@ class DashboardController extends Controller
             'records' => $records,
             'trackingRecords' => $trackingRecords->keyBy('id_no'),
             'summary' => $summary,
+            'completeness' => $completeness,
             'filters' => $filters,
             'offices' => $this->filterOptions('office'),
             'paps' => $this->filterOptions('pap'),
@@ -89,6 +105,7 @@ class DashboardController extends Controller
     private function validatedFilters(Request $request): array
     {
         return $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
             'office' => ['nullable', 'string', 'max:255'],
             'pap' => ['nullable', 'string', 'max:255'],
             'document_type' => ['nullable', 'string', 'max:150'],
@@ -98,6 +115,15 @@ class DashboardController extends Controller
     private function filteredRecords(array $filters): Builder
     {
         return OrsRecord::query()
+            ->when(filled($filters['search'] ?? null), function (Builder $query) use ($filters): void {
+                $search = trim($filters['search']);
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('id_no', 'like', "%{$search}%")
+                        ->orWhere('payee', 'like', "%{$search}%")
+                        ->orWhere('office', 'like', "%{$search}%")
+                        ->orWhere('rc_code', 'like', "%{$search}%");
+                });
+            })
             ->when(filled($filters['office'] ?? null), fn (Builder $query) => $query->where('office', $filters['office']))
             ->when(filled($filters['pap'] ?? null), fn (Builder $query) => $query->where('pap', $filters['pap']))
             ->when(filled($filters['document_type'] ?? null), fn (Builder $query) => $query->where('transaction_type', $filters['document_type']));

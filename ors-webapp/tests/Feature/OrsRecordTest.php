@@ -1073,6 +1073,37 @@ class OrsRecordTest extends TestCase
         $this->assertDatabaseCount('ors_records', 0);
     }
 
+    public function test_ps_expense_class_does_not_require_activity_code(): void
+    {
+        $payload = [
+            'submission_id' => (string) Str::uuid(),
+            'payee' => 'PS Payee',
+            'office' => 'Sample Office',
+            'rc_code' => 'FS-AD',
+            'particulars' => 'PS particulars',
+            'pap' => '310400100001000',
+            'object_code' => '5020101000',
+            'amount' => '500.00',
+            'head_incharge' => 'Head Name',
+            'head_position' => 'Director',
+            'budget_chief' => 'Budget Chief',
+            'designation' => 'Chief Administrative Officer',
+            'transaction_type' => 'Payment',
+            'allotment_class' => 'CURRENT',
+            'expense_class' => 'PS',
+        ];
+
+        $this->post(route('ors.store'), $payload)
+            ->assertRedirect(route('ors.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('ors_records', [
+            'payee' => 'PS Payee',
+            'expense_class' => 'PS',
+            'activity_code' => '',
+        ]);
+    }
+
     public function test_approved_user_email_is_saved_automatically_and_retry_is_safe(): void
     {
         $payload = [

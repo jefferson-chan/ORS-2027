@@ -36,7 +36,9 @@
                 <td class="col-part">
                     <div class="particulars">{{ $record->particulars }}</div>
                     <div class="print-detail-footer">
-                        <div class="activity">Activity Code: {{ $record->activity_code }}</div>
+                        @if ($record->expense_class !== 'PS')
+                            <div class="activity">Activity Code: {{ $record->activity_code }}</div>
+                        @endif
                         <div class="total-label">Total</div>
                     </div>
                 </td>

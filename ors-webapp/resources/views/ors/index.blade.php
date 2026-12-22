@@ -319,7 +319,7 @@
                                     <textarea class="paper-textarea" id="particulars" name="particulars" maxlength="10000" aria-label="Particulars" required>{{ old('particulars') }}</textarea>
                                     @error('particulars')<div class="error">{{ $message }}</div>@enderror
                                     <div>
-                                        <div class="activity-code-box">Activity Code: <input id="activity_code" name="activity_code" type="text" value="{{ old('activity_code') }}" maxlength="100" aria-label="Activity Code" required>@error('activity_code')<div class="error">{{ $message }}</div>@enderror</div>
+                                        <div class="activity-code-box" id="activityCodeBox" @if(old('expense_class') === 'PS') style="display:none" @endif>Activity Code: <input id="activity_code" name="activity_code" type="text" value="{{ old('activity_code') }}" maxlength="100" aria-label="Activity Code" @if(old('expense_class') !== 'PS') required @endif>@error('activity_code')<div class="error">{{ $message }}</div>@enderror</div>
                                         <div class="total-label-bottom">Total</div>
                                     </div>
                                 </div>
@@ -451,11 +451,17 @@
     const serialInput = document.getElementById('serial_no');
     const fundClusterInput = document.getElementById('fund_cluster');
     const orsFields = document.getElementById('orsFields');
+    const activityCodeBox = document.getElementById('activityCodeBox');
+    const activityCodeInput = document.getElementById('activity_code');
     const submitOrs = document.getElementById('submitOrs');
     const orsEntryHint = document.getElementById('orsEntryHint');
 
     function updateOrsEntryAvailability() {
         const ready = Boolean(transactionInput.value && allotmentInput.value && expenseInput.value);
+        const isPs = expenseInput.value === 'PS';
+        activityCodeBox.style.display = isPs ? 'none' : '';
+        activityCodeInput.required = !isPs;
+        if (isPs) activityCodeInput.value = '';
         orsFields.disabled = !ready;
         submitOrs.disabled = !ready;
         orsEntryHint.textContent = ready

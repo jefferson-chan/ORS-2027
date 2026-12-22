@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -190,7 +191,7 @@ class OrsRecordController extends Controller
                 'pap' => ['required', 'string', 'max:255', SpreadsheetService::codeRule()],
                 'object_code' => ['nullable', 'string', 'max:100', SpreadsheetService::codeRule()],
                 'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
-                'activity_code' => ['required', 'string', 'max:100'],
+                'activity_code' => [Rule::requiredIf(($row['expense_class'] ?? null) !== 'PS'), 'nullable', 'string', 'max:100'],
                 'head_incharge' => ['required', 'string', 'max:255'],
                 'head_position' => ['required', 'string', 'max:255'],
                 'budget_chief' => ['required', 'string', 'max:255'],
@@ -210,7 +211,11 @@ class OrsRecordController extends Controller
                 continue;
             }
 
-            $rows[] = $validator->validated();
+            $validatedRow = $validator->validated();
+            if (($validatedRow['expense_class'] ?? null) === 'PS') {
+                $validatedRow['activity_code'] = '';
+            }
+            $rows[] = $validatedRow;
             if (count($rows) > 500) {
                 throw ValidationException::withMessages(['file' => 'Upload no more than 500 records at a time.']);
             }
@@ -262,7 +267,7 @@ class OrsRecordController extends Controller
             'pap' => ['required', 'string', 'max:255', SpreadsheetService::codeRule()],
             'object_code' => ['nullable', 'string', 'max:100', SpreadsheetService::codeRule()],
             'amount' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99'],
-            'activity_code' => ['required', 'string', 'max:100'],
+            'activity_code' => [Rule::requiredIf($request->input('expense_class') !== 'PS'), 'nullable', 'string', 'max:100'],
             'head_incharge' => ['required', 'string', 'max:255'],
             'head_position' => ['required', 'string', 'max:255'],
             'budget_chief' => ['required', 'string', 'max:255'],
@@ -273,6 +278,10 @@ class OrsRecordController extends Controller
             'allotment_class' => ['nullable', 'string', 'max:100'],
             'expense_class' => ['nullable', 'string', 'max:100'],
         ]);
+
+        if ($validated['expense_class'] === 'PS') {
+            $validated['activity_code'] = '';
+        }
 
         try {
             $encoderEmail = (string) $request->user()->email;

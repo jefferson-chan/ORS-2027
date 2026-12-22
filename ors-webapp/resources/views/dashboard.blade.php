@@ -74,42 +74,45 @@
                 <label for="search">Search transactions</label>
                 <input id="search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" maxlength="255" placeholder="Search ORS number, payee, office, or RC code">
             </div>
+            @if (auth()->user()->is_admin)
             <div class="filters">
-            <div class="field">
-                <label for="office">Office</label>
-                <select id="office" name="office">
-                    <option value="">All offices</option>
-                    @foreach ($offices as $office)
-                        <option value="{{ $office }}" @selected(($filters['office'] ?? '') === $office)>{{ $office }}</option>
-                    @endforeach
-                </select>
+                <div class="field">
+                    <label for="office">Office</label>
+                    <select id="office" name="office">
+                        <option value="">All offices</option>
+                        @foreach ($offices as $office)
+                            <option value="{{ $office }}" @selected(($filters['office'] ?? '') === $office)>{{ $office }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="pap">PAP</label>
+                    <select id="pap" name="pap">
+                        <option value="">All PAPs</option>
+                        @foreach ($paps as $pap)
+                            <option value="{{ $pap }}" @selected(($filters['pap'] ?? '') === $pap)>{{ $pap }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="document_type">Document Type</label>
+                    <select id="document_type" name="document_type">
+                        <option value="">All document types</option>
+                        @foreach ($documentTypes as $documentType)
+                            <option value="{{ $documentType }}" @selected(($filters['document_type'] ?? '') === $documentType)>{{ $documentType }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="button">Apply filters</button>
+                <a href="{{ route('dashboard') }}" class="button secondary">Clear</a>
             </div>
-            <div class="field">
-                <label for="pap">PAP</label>
-                <select id="pap" name="pap">
-                    <option value="">All PAPs</option>
-                    @foreach ($paps as $pap)
-                        <option value="{{ $pap }}" @selected(($filters['pap'] ?? '') === $pap)>{{ $pap }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="field">
-                <label for="document_type">Document Type</label>
-                <select id="document_type" name="document_type">
-                    <option value="">All document types</option>
-                    @foreach ($documentTypes as $documentType)
-                        <option value="{{ $documentType }}" @selected(($filters['document_type'] ?? '') === $documentType)>{{ $documentType }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <button type="submit" class="button">Apply filters</button>
-            <a href="{{ route('dashboard') }}" class="button secondary">Clear</a>
-            </div>
+            @endif
             <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
         </form>
     </section>
 
     <div id="dashboard-results">
+    @if (auth()->user()->is_admin)
     <section class="card summary" aria-label="Filtered transaction summary">
         <div class="summary-item">
             <span class="summary-label">Transactions</span>
@@ -139,6 +142,7 @@
             @endforeach
         </div>
     </section>
+    @endif
 
     <section class="card" aria-label="Transactional document records">
         <form method="get" action="{{ route('dashboard.export') }}">

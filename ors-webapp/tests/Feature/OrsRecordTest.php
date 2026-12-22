@@ -503,8 +503,14 @@ class OrsRecordTest extends TestCase
             ->assertDontSee('OTHER-PAP')
             ->assertDontSee('Other Type')
             ->assertSee('100.00')
-            ->assertSee('<progress id="received_count" value="1" max="1">100%</progress>', false)
-            ->assertSee('<progress id="complete_count" value="0" max="1">0%</progress>', false);
+            ->assertSee('Search transactions')
+            ->assertSee('Export summary and filtered Excel')
+            ->assertDontSee('id="office"', false)
+            ->assertDontSee('id="pap"', false)
+            ->assertDontSee('id="document_type"', false)
+            ->assertDontSee('Budget processing completeness')
+            ->assertDontSee('<progress id="received_count"', false)
+            ->assertDontSee('<progress id="complete_count"', false);
 
         $this->get(route('dashboard', ['office' => 'Other Office']))
             ->assertOk()
@@ -541,6 +547,9 @@ class OrsRecordTest extends TestCase
             ->assertSee('OTHER-PAP')
             ->assertSee('Other Type')
             ->assertSee('350.00')
+            ->assertSee('Apply filters')
+            ->assertSee('Budget processing completeness')
+            ->assertSee('Filtered transaction summary')
             ->assertSee('<progress id="complete_count" value="1" max="2">50%</progress>', false);
 
         $export = $this->get(route('dashboard.export'))->assertOk();

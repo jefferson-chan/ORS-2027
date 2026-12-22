@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Notifications\AccountRequested;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -70,15 +72,23 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:12', 'confirmed'],
         ]);
 
-        User::create([
+        $user = User::create([
             ...$validated,
             'full_name' => $validated['name'],
             'approval_status' => 'pending',
             'is_admin' => false,
         ]);
 
-        return redirect()->route('login')
-            ->with('status', 'Your account request was submitted and is awaiting administrator approval.');
+        $status = 'Your account request was submitted and is awaiting administrator approval.';
+
+        try {
+            Notification::route('mail', 'jefferson.delmo.31@gmail.com')->notify(new AccountRequested($user));
+        } catch (\Throwable $exception) {
+            report($exception);
+            $status = 'Your account request was submitted, but the administrator could not be notified. Please contact an administrator.';
+        }
+
+        return redirect()->route('login')->with('status', $status);
     }
 
     public function logout(Request $request): RedirectResponse

@@ -77,6 +77,24 @@ php artisan ors:make-admin admin@example.org
 
 Replace the example email with the registered account's email. The command approves that account and grants administrator access. The administrator can then approve/reject user requests at `/admin/users` and manage transaction types and their newline-separated requirements at `/admin/checklists`.
 
+New account requests are emailed to `jefferson.delmo.31@gmail.com`. When an administrator approves a request, a confirmation is sent to the applicant from `fs.bd@gmail.com`. Rejections do not send an email. If delivery fails, the request or approval remains saved and the page reports the failure; contact the recipient directly.
+
+To enable delivery, configure these server-side environment variables (the default `MAIL_MAILER=log` only writes emails to the log):
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=fs.bd@gmail.com
+MAIL_PASSWORD=your_gmail_app_password
+MAIL_FROM_ADDRESS=fs.bd@gmail.com
+MAIL_FROM_NAME="ORS Records Portal"
+APP_URL=https://your-portal-domain
+```
+
+Enable two-step verification on the Gmail account and create an app password, if available for that account. Store the app password only in the deployment's secret environment, never in the repository. Set `APP_URL` to the public portal URL so email links work. Refresh cached configuration after updating environment variables (for example, `php artisan config:cache`), then test delivery to both addresses. Gmail or the account administrator may impose additional restrictions on SMTP access.
+
 Lookup values are managed at `/admin/settings` and stored in the `lookup_settings` table. Checklist definitions are managed at `/admin/checklists`, stored in the `ors_checklists` table, and populate the transaction selector and checklist preview. Previously imported entries remain in the database, but Google Sheets is no longer used as a lookup source. On the ORS index, each saved record has separate **ORS + Checklist** and **Checklist A4** print controls. The combined print produces three ORS copies followed by the A4 checklist; inactive checklist types remain available for existing records.
 
 The dashboard and its export show users only records encoded with their account email; administrators can see all records. Filter options and summary totals follow the same visibility rules. The dashboard looks up ORS status, encoding and release times, NORSA times, and received-by details in `production.ors_records` by unique `id_no`. Budget completeness counts records with `encoded_at` as received and records with `released_at` as released; its percentages cover all filtered records, including those without a production match. The live search matches ORS number, payee, office, or RC code and also filters the export. The configured MySQL user must have read access to that schema on the same server. Missing tracking values are shown as `-`.

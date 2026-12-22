@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\AccountApproved;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,10 +32,21 @@ class UserApprovalController extends Controller
             'approval_status' => ['required', Rule::in(['approved', 'rejected'])],
         ]);
 
+        $wasApproved = $user->approval_status === 'approved';
         $user->update($validated);
+
+        $message = $user->name.' has been '.$validated['approval_status'].'.';
+        if (! $wasApproved && $user->approval_status === 'approved') {
+            try {
+                $user->notify(new AccountApproved);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $message .= ' The approval email could not be sent; please contact the user directly.';
+            }
+        }
 
         return redirect()
             ->route('admin.users.index')
-            ->with('success', $user->name.' has been '.$validated['approval_status'].'.');
+            ->with('success', $message);
     }
 }

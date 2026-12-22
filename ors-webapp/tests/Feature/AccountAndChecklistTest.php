@@ -5,17 +5,110 @@ namespace Tests\Feature;
 use App\Models\OrsChecklist;
 use App\Models\OrsRecord;
 use App\Models\User;
+use App\Notifications\AccountApproved;
+use App\Notifications\AccountRequested;
 use App\Services\OrsLookupService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Tests\TestCase;
 
 class AccountAndChecklistTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_account_request_and_approval_send_notifications(): void
+    {
+        Notification::fake();
+
+        $this->post(route('register.store'), [
+            'name' => 'New Encoder',
+            'username' => 'new_encoder',
+            'email' => 'encoder@example.org',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])->assertRedirect(route('login'));
+
+        $user = User::where('email', 'encoder@example.org')->firstOrFail();
+        Notification::assertSentOnDemand(AccountRequested::class, function ($notification, $channels, $notifiable) use ($user) {
+            return $notifiable->routes['mail'] === 'jefferson.delmo.31@gmail.com'
+                && $notification->user->is($user);
+        });
+
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'rejected'])
+            ->assertRedirect(route('admin.users.index'));
+        Notification::assertNothingSentTo($user);
+
+        $this->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+        Notification::assertSentTo($user, AccountApproved::class, function ($notification) use ($user) {
+            return $notification->toMail($user)->from[0] === 'fs.bd@gmail.com';
+        });
+
+        $this->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+        Notification::assertSentToTimes($user, AccountApproved::class, 1);
+    }
+
+    public function test_account_notification_emails_are_rendered_and_addressed(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'New Encoder',
+            'username' => 'new_encoder',
+            'email' => 'encoder@example.org',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])->assertRedirect(route('login'));
+
+        $user = User::where('email', 'encoder@example.org')->firstOrFail();
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'));
+
+        $messages = Mail::mailer()->getSymfonyTransport()->messages();
+        $this->assertCount(2, $messages);
+        $request = $messages[0]->getOriginalMessage();
+        $approval = $messages[1]->getOriginalMessage();
+        $this->assertSame('jefferson.delmo.31@gmail.com', $request->getTo()[0]->getAddress());
+        $this->assertSame('encoder@example.org', $approval->getTo()[0]->getAddress());
+        $this->assertSame('fs.bd@gmail.com', $request->getFrom()[0]->getAddress());
+        $this->assertSame('fs.bd@gmail.com', $approval->getFrom()[0]->getAddress());
+        $this->assertStringContainsString('New Encoder', $request->getHtmlBody());
+        $this->assertStringContainsString('approved', $approval->getHtmlBody());
+        $this->assertStringNotContainsString('a-strong-password', $request->getHtmlBody());
+    }
+
+    public function test_mail_failure_does_not_undo_account_request_or_approval(): void
+    {
+        $transport = \Mockery::mock(TransportInterface::class);
+        $transport->shouldReceive('send')->twice()->andThrow(new \RuntimeException('Mail unavailable'));
+        Mail::mailer()->setSymfonyTransport($transport);
+
+        $this->post(route('register.store'), [
+            'name' => 'New Encoder',
+            'username' => 'new_encoder',
+            'email' => 'encoder@example.org',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Your account request was submitted, but the administrator could not be notified. Please contact an administrator.');
+
+        $user = User::where('email', 'encoder@example.org')->firstOrFail();
+        $admin = User::factory()->create(['approval_status' => 'approved', 'is_admin' => true]);
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), ['approval_status' => 'approved'])
+            ->assertRedirect(route('admin.users.index'))
+            ->assertSessionHas('success', 'New Encoder has been approved. The approval email could not be sent; please contact the user directly.');
+        $this->assertSame('approved', $user->fresh()->approval_status);
+    }
 
     public function test_registration_requires_admin_review_before_access(): void
     {

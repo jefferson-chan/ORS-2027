@@ -65,7 +65,7 @@
 <main>
     <div class="page-heading">
         <h2>Transactional Documents</h2>
-        <p>{{ auth()->user()->is_admin ? 'Review transactions across all offices.' : 'Review transactions you encoded.' }} Filter the list or export a summary with matching records.</p>
+        <p>{{ auth()->user()->is_admin ? 'Review transactions across all offices.' : 'Review transactions you encoded.' }} </p>
     </div>
 
     <section class="card" aria-label="Transaction filters">
@@ -150,7 +150,7 @@
             <input type="hidden" name="office" value="{{ $filters['office'] ?? '' }}">
             <input type="hidden" name="pap" value="{{ $filters['pap'] ?? '' }}">
             <input type="hidden" name="document_type" value="{{ $filters['document_type'] ?? '' }}">
-            <button type="submit" class="button export">Export summary and filtered Excel</button>
+            <button type="submit" class="button export">Export summary</button>
         </form>
 
         <div class="table-wrap" style="margin-top: 1rem;">
